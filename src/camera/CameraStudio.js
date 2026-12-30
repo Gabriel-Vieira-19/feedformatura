@@ -207,7 +207,7 @@ export class CameraStudio {
     const ceiling = Math.min(2.5, Math.max(1, 0.88 / Math.max(this.highSmooth, 0.04)));
     let targetExposure = Math.min(1 + dark * 1.5, ceiling);
     // Com o flash da tela ligado a luz já vem da tela: o ganho digital quase não entra.
-    if (this.lightBoost) targetExposure = Math.min(targetExposure, 1.2);
+    if (this.lightBoost) targetExposure = Math.min(targetExposure, 1.55);
     const targetGamma = 1 + ((targetExposure - 1) / 1.5) * 0.5;
 
     // Faixa morta: mudanças pequenas são ignoradas (é o que evita a oscilação).

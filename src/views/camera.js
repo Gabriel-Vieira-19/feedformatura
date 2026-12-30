@@ -107,14 +107,14 @@ export async function openCamera({ restore = null, onPublished = () => {}, onSav
     if (!flashOn || !flashAvailable()) return { off: async () => {}, screen: false };
     if (studio.facing === "user") {
       // A força do flash acompanha o escuro: com a tela no máximo, num ambiente já meio claro, ele pesa menos e não estoura o rosto.
-      const power = Math.min(1, 0.45 + 0.55 * studio.darkness);
+      const power = Math.min(1, 0.72 + 0.28 * studio.darkness);
       screenFlash.style.setProperty("--flash", String(power));
       root.style.setProperty("--ring-bg", `rgb(${Math.round(10 + 245 * power)}, ${Math.round(24 + 229 * power)}, ${Math.round(46 + 200 * power)})`);
       if (kind === "photo") screenFlash.classList.add("is-on");
       else root.classList.add("is-ringlight");
       studio.setLightBoost(true); // a luz automática responde rápido enquanto a tela ilumina o rosto
       // Espera um pouco mais: a luz da tela precisa chegar ao rosto e a câmera, ajustar a exposição.
-      await new Promise(resolve => setTimeout(resolve, kind === "photo" ? 650 : 450));
+      await new Promise(resolve => setTimeout(resolve, kind === "photo" ? 800 : 450));
       return {
         screen: kind === "photo",
         off: async () => { studio?.setLightBoost(false); screenFlash.classList.remove("is-on"); root.classList.remove("is-ringlight"); },

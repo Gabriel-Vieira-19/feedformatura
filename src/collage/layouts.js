@@ -24,23 +24,26 @@ function grid({ w, h, cols, rows, pad, gap, top = pad, bottom = pad }) {
   return slots;
 }
 
+/* Faixa de rodapé com o capelo e o nome da formatura (desenhada em compose.js). */
+const FOOT = 190;
+
 export const layouts = [
   {
-    id: "duplo", label: "Duplo", hint: "2 fotos", w: W, h: 1350, radius: 34,
-    slots: grid({ w: W, h: 1350, cols: 1, rows: 2, pad: 48, gap: 36 }),
+    id: "duplo", label: "Duplo", hint: "2 fotos", w: W, h: 1350 + FOOT, foot: FOOT, radius: 34,
+    slots: grid({ w: W, h: 1350, cols: 1, rows: 2, pad: 56, gap: 36 }),
   },
   {
-    id: "tira", label: "Tira de cabine", hint: "4 fotos", w: 660, h: 1980, radius: 18, footer: true,
-    slots: grid({ w: 660, h: 1980, cols: 1, rows: 4, pad: 44, gap: 28, bottom: 190 }),
+    id: "tira", label: "Tira de cabine", hint: "4 fotos", w: 660, h: 1700 + FOOT, foot: FOOT, radius: 18,
+    slots: grid({ w: 660, h: 1700, cols: 1, rows: 4, pad: 48, gap: 28 }),
   },
   {
-    id: "quadrado", label: "Quadrado", hint: "4 fotos", w: W, h: 1350, radius: 30,
-    slots: grid({ w: W, h: 1350, cols: 2, rows: 2, pad: 44, gap: 32 }),
+    id: "quadrado", label: "Quadrado", hint: "4 fotos", w: W, h: 1350 + FOOT, foot: FOOT, radius: 30,
+    slots: grid({ w: W, h: 1350, cols: 2, rows: 2, pad: 52, gap: 32 }),
   },
   {
-    id: "trio", label: "Trio", hint: "3 fotos", w: W, h: 1350, radius: 32,
+    id: "trio", label: "Trio", hint: "3 fotos", w: W, h: 1350 + FOOT, foot: FOOT, radius: 32,
     slots: (() => {
-      const pad = 44, gap = 32, topH = 760;
+      const pad = 52, gap = 32, topH = 760;
       const bw = (W - pad * 2 - gap) / 2;
       return [
         { x: pad, y: pad, w: W - pad * 2, h: topH },
@@ -50,9 +53,9 @@ export const layouts = [
     })(),
   },
   {
-    id: "quinteto", label: "Quinteto", hint: "5 fotos", w: W, h: 1920, radius: 30,
+    id: "quinteto", label: "Quinteto", hint: "5 fotos", w: W, h: 1920 + FOOT, foot: FOOT, radius: 30,
     slots: (() => {
-      const pad = 44, gap = 30, topH = 880;
+      const pad = 52, gap = 30, topH = 880;
       const bw = (W - pad * 2 - gap) / 2, bh = (1920 - pad * 2 - topH - gap * 2) / 2;
       return [
         { x: pad, y: pad, w: W - pad * 2, h: topH },
@@ -64,12 +67,12 @@ export const layouts = [
     })(),
   },
   {
-    id: "mosaico", label: "Mosaico", hint: "6 fotos", w: W, h: 1620, radius: 26,
-    slots: grid({ w: W, h: 1620, cols: 2, rows: 3, pad: 40, gap: 28 }),
+    id: "mosaico", label: "Mosaico", hint: "6 fotos", w: W, h: 1620 + FOOT, foot: FOOT, radius: 26,
+    slots: grid({ w: W, h: 1620, cols: 2, rows: 3, pad: 48, gap: 28 }),
   },
   {
-    id: "cinema", label: "Cinema", hint: "3 fotos", w: 780, h: 1980, radius: 10, film: true,
-    slots: grid({ w: 780, h: 1980, cols: 1, rows: 3, pad: 110, gap: 26, top: 44, bottom: 44 }),
+    id: "polaroid", label: "Lembrança", hint: "1 foto", w: W, h: 1350 + FOOT, foot: FOOT, radius: 18, matte: true,
+    slots: [{ x: 96, y: 96, w: W - 192, h: 1350 - 96 - 150 }],
   },
 ];
 

@@ -1,4 +1,4 @@
-import { config, TURMAS } from "../config.js";
+import { config, turmaLabel } from "../config.js";
 import { fetchMyStats, saveProfile } from "../lib/supabase.js";
 import { getPrefs, isPushActive, setPref, systemPermission } from "../lib/notify.js";
 import { isIos, isStandalone, pushSupported } from "../lib/push.js";
@@ -44,15 +44,7 @@ export function openProfile({ profile, onNameChanged = () => {} }) {
         <button class="btn btn-primary" type="submit">Salvar nome</button>
       </form>
 
-      <form class="panel" data-turma-form novalidate>
-        <h2>Sua turma</h2>
-        <p class="panel-note">Só serve para organizar as pastas da organização. Todo mundo continua vendo todas as publicações.</p>
-        <fieldset class="turma-pick">
-          ${TURMAS.map(item => `<label class="turma-opt"><input type="radio" name="turma" value="${item.id}"${item.id === profile.turma ? " checked" : ""} /><span>${escapeHtml(item.label)}</span></label>`).join("")}
-        </fieldset>
-        <div class="error-text" data-turma-error role="alert"></div>
-        <button class="btn btn-primary" type="submit">Salvar turma</button>
-      </form>
+      ${profile.turma ? `<section class="panel"><h2>Sua turma</h2><p class="panel-note">${escapeHtml(turmaLabel(profile.turma))}. A turma é escolhida na entrada e não muda depois.</p></section>` : ""}
 
       <section class="panel">
         <h2>Notificações</h2>
@@ -128,26 +120,6 @@ export function openProfile({ profile, onNameChanged = () => {} }) {
   };
   root.querySelector("#n-likes").addEventListener("change", toggle("likes"));
   root.querySelector("#n-posts").addEventListener("change", toggle("posts"));
-
-  root.querySelector("[data-turma-form]").addEventListener("submit", async event => {
-    event.preventDefault();
-    const error = root.querySelector("[data-turma-error]");
-    const turma = root.querySelector('[data-turma-form] input[name="turma"]:checked')?.value || "";
-    if (!turma) { error.textContent = "Escolha uma das opções."; return; }
-    error.textContent = "";
-    const button = event.submitter || root.querySelector("[data-turma-form] button");
-    button.disabled = true;
-    try {
-      await saveProfile(profile.id, profile.display_name, turma);
-      profile.turma = turma;
-      try { localStorage.setItem("feed_turma", turma); } catch { /* sem armazenamento local */ }
-      toast("Turma atualizada. As próximas publicações vão para a pasta dela.");
-    } catch {
-      error.textContent = "Não foi possível salvar agora.";
-    } finally {
-      button.disabled = false;
-    }
-  });
 
   root.querySelector("[data-form]").addEventListener("submit", async event => {
     event.preventDefault();

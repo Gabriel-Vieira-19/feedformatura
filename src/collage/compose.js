@@ -1,4 +1,8 @@
 import { getTheme } from "./layouts.js";
+import { config } from "../config.js";
+
+const FOOTER_TITLE = config.eventTitle;
+const FOOTER_SUB = String(config.eventSubtitle || "").toUpperCase();
 
 /*
   Desenha uma colagem em um canvas 2D. A mesma função serve para a prévia (escala pequena, com os
@@ -29,34 +33,79 @@ function drawCover(ctx, image, x, y, w, h, frame) {
   ctx.drawImage(image, sx, sy, sw, sh, x, y, w, h);
 }
 
-function star(ctx, cx, cy, r) {
+/** Capelo de formatura em traço cheio, centrado em (cx, cy). */
+function drawCap(ctx, cx, cy, size) {
+  const u = size / 64;
+  const P = (x, y) => [cx + (x - 32) * u, cy + (y - 32) * u];
   ctx.beginPath();
-  for (let i = 0; i < 10; i += 1) {
-    const rad = i % 2 ? r * 0.42 : r;
-    const a = -Math.PI / 2 + (i * Math.PI) / 5;
-    ctx.lineTo(cx + Math.cos(a) * rad, cy + Math.sin(a) * rad);
-  }
-  ctx.closePath();
-  ctx.fill();
+  let [x, y] = P(32, 9); ctx.moveTo(x, y);
+  for (const [px, py] of [[3, 24], [32, 39], [61, 24]]) { [x, y] = P(px, py); ctx.lineTo(x, y); }
+  ctx.closePath(); ctx.fill();
+  ctx.beginPath();
+  [x, y] = P(14, 33); ctx.moveTo(x, y);
+  for (const [px, py] of [[32, 42.5], [50, 33], [50, 46], [32, 55], [14, 46]]) { [x, y] = P(px, py); ctx.lineTo(x, y); }
+  ctx.closePath(); ctx.fill();
+  ctx.lineWidth = 3.5 * u; ctx.lineCap = "round";
+  ctx.beginPath(); [x, y] = P(57, 27); ctx.moveTo(x, y); [x, y] = P(57, 43); ctx.lineTo(x, y); ctx.stroke();
+  ctx.beginPath(); [x, y] = P(57, 46); ctx.arc(x, y, 3.5 * u, 0, Math.PI * 2); ctx.fill();
+}
+
+/** Moldura fina dupla + cantos, na cor de borda do tema. */
+function drawFrame(ctx, layout, theme) {
+  ctx.save();
+  ctx.strokeStyle = theme.edge;
+  ctx.globalAlpha = 0.65;
+  ctx.lineWidth = 3;
+  roundedPath(ctx, 18, 18, layout.w - 36, layout.h - 36, 22);
+  ctx.stroke();
+  ctx.globalAlpha = 0.3;
+  ctx.lineWidth = 2;
+  roundedPath(ctx, 30, 30, layout.w - 60, layout.h - 60, 14);
+  ctx.stroke();
+  ctx.restore();
+}
+
+/** Rodapé: capelo, "Nossa Formatura" em itálico serifado e "9º e 3º ano" espaçado. */
+function drawFooter(ctx, layout, theme) {
+  const top = layout.h - layout.foot;
+  const cx = layout.w / 2;
+  ctx.save();
+  ctx.fillStyle = theme.edge;
+  ctx.strokeStyle = theme.edge;
+  ctx.globalAlpha = 0.45;
+  ctx.fillRect(cx - 120, top + 22, 240, 2);
+  ctx.globalAlpha = 1;
+  drawCap(ctx, cx, top + 66, 64);
+  ctx.textAlign = "center";
+  ctx.textBaseline = "alphabetic";
+  ctx.fillStyle = theme.ink;
+  ctx.font = 'italic 700 52px "Fraunces", "Iowan Old Style", Georgia, serif';
+  ctx.fillText(FOOTER_TITLE, cx, top + 136);
+  ctx.globalAlpha = 0.8;
+  ctx.font = '600 24px "Hanken Grotesk", system-ui, sans-serif';
+  if ("letterSpacing" in ctx) ctx.letterSpacing = "6px";
+  ctx.fillText(FOOTER_SUB, cx + 3, top + 170);
+  ctx.restore();
 }
 
 export function drawCollage(ctx, layout, themeId, photos, { scale = 1, showEmpty = false, activeIndex = -1, frames = [], adjustIndex = -1 } = {}) {
   const theme = getTheme(themeId);
   ctx.save();
   ctx.scale(scale, scale);
-  ctx.fillStyle = layout.film ? "#0a0a0c" : theme.bg;
+  ctx.fillStyle = theme.bg;
   ctx.fillRect(0, 0, layout.w, layout.h);
 
-  if (layout.film) {
-    // furinhos de filme nas laterais
-    ctx.fillStyle = "#f4e2cf";
-    const holeW = 26, holeH = 34, step = 62;
-    for (const x of [40, layout.w - 40 - holeW]) {
-      for (let y = 30; y < layout.h - holeH; y += step) {
-        roundedPath(ctx, x, y, holeW, holeH, 7);
-        ctx.fill();
-      }
-    }
+  drawFrame(ctx, layout, theme);
+
+  if (layout.matte) {
+    // "Lembrança": papel claro com sombra suave atrás da foto, como uma foto revelada
+    const slot = layout.slots[0];
+    ctx.save();
+    ctx.shadowColor = "rgba(0,0,0,.45)"; ctx.shadowBlur = 36; ctx.shadowOffsetY = 14;
+    ctx.fillStyle = "#fbead6";
+    roundedPath(ctx, slot.x - 36, slot.y - 36, slot.w + 72, slot.h + 36 + 92, 12);
+    ctx.fill();
+    ctx.restore();
   }
 
   layout.slots.forEach((slot, index) => {
@@ -72,19 +121,19 @@ export function drawCollage(ctx, layout, themeId, photos, { scale = 1, showEmpty
         ctx.strokeStyle = "#fbead6";
         roundedPath(ctx, slot.x + 4, slot.y + 4, slot.w - 8, slot.h - 8, layout.radius);
         ctx.stroke();
-      } else if (!layout.film) {
+      } else if (!layout.matte) {
         ctx.lineWidth = 4;
         ctx.strokeStyle = theme.edge;
         roundedPath(ctx, slot.x, slot.y, slot.w, slot.h, layout.radius);
         ctx.stroke();
       }
     } else if (showEmpty) {
-      ctx.fillStyle = layout.film ? "rgba(244,226,207,.09)" : theme.empty;
+      ctx.fillStyle = theme.empty;
       roundedPath(ctx, slot.x, slot.y, slot.w, slot.h, layout.radius);
       ctx.fill();
       ctx.setLineDash([18, 14]);
       ctx.lineWidth = index === activeIndex ? 6 : 4;
-      ctx.strokeStyle = layout.film ? "#fbead6" : theme.edge;
+      ctx.strokeStyle = theme.edge;
       ctx.globalAlpha = index === activeIndex ? 1 : 0.7;
       roundedPath(ctx, slot.x + 2, slot.y + 2, slot.w - 4, slot.h - 4, layout.radius);
       ctx.stroke();
@@ -94,7 +143,7 @@ export function drawCollage(ctx, layout, themeId, photos, { scale = 1, showEmpty
       const cx = slot.x + slot.w / 2, cy = slot.y + slot.h / 2, arm = Math.min(slot.w, slot.h) * 0.11;
       ctx.lineCap = "round";
       ctx.lineWidth = Math.max(6, arm * 0.35);
-      ctx.strokeStyle = layout.film ? "#f4e2cf" : theme.ink;
+      ctx.strokeStyle = theme.ink;
       ctx.beginPath();
       ctx.moveTo(cx - arm, cy); ctx.lineTo(cx + arm, cy);
       ctx.moveTo(cx, cy - arm); ctx.lineTo(cx, cy + arm);
@@ -102,14 +151,7 @@ export function drawCollage(ctx, layout, themeId, photos, { scale = 1, showEmpty
     }
   });
 
-  if (layout.footer) {
-    // assinatura discreta da tira de cabine: três estrelas
-    ctx.fillStyle = theme.edge;
-    const cx = layout.w / 2, cy = layout.h - 95;
-    star(ctx, cx - 70, cy, 20);
-    star(ctx, cx, cy, 30);
-    star(ctx, cx + 70, cy, 20);
-  }
+  if (layout.foot) drawFooter(ctx, layout, theme);
   ctx.restore();
 }
 

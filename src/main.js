@@ -355,8 +355,11 @@ async function bootstrap() {
   requestPersistentStorage();
 
   let profile = null;
+  let carriedNameFallback = "";
   const { data } = await getSupabase().auth.getSession();
   if (data.session) profile = await getOwnProfile().catch(() => null);
+  // Perfil sem turma (entrou antes da escolha existir): pede a turma uma vez, com o nome já preenchido.
+  if (profile && !profile.turma) { carriedNameFallback = profile.display_name; profile = null; }
 
   const standalone = isStandalone();
   const carried = readCarriedName();
@@ -386,7 +389,7 @@ async function bootstrap() {
     } catch { /* cai na tela de entrada, já com o nome preenchido */ }
   }
 
-  const showOnboarding = () => renderOnboarding(app, { prefill: readStoredName() || carried.name, prefillTurma: readStoredTurma() || carried.turma, onSubmit: enter });
+  const showOnboarding = () => renderOnboarding(app, { prefill: readStoredName() || carried.name || carriedNameFallback, prefillTurma: readStoredTurma() || carried.turma, onSubmit: enter });
 
   // iPhone no Safari: primeiro adicionar à tela inicial, porque o app instalado não enxerga o que o Safari guardou.
   if (isIos() && !standalone && !sessionStorage.getItem("feed_gate_skip")) {
