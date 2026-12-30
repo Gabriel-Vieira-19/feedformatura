@@ -144,3 +144,11 @@ begin
     alter publication supabase_realtime add table public.photos;
   end if;
 end $$;
+
+-- ATUALIZAÇÃO (projeto da formatura): o schema acima é o inicial. As colunas e estruturas abaixo
+-- foram adicionadas por migrações no Supabase (ver histórico de migrações do projeto):
+--   photos: published_drive_id, published_name, published_mime_type, published_size_bytes,
+--           effect_id, effect_meta, media_type ('photo'|'boomerang'), duration_ms (até 15000)
+--   push: schema private (push_config, push_like_log), public.push_subscriptions, função
+--         public.get_push_config, gatilhos photos_push_published e likes_push_added.
+-- As chaves de push (private.push_config) NÃO ficam no repositório.
