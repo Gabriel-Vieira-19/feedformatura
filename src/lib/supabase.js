@@ -18,7 +18,7 @@ export function getSupabase() {
   return client;
 }
 
-export async function ensureAnonymousSession(displayName) {
+export async function ensureAnonymousSession(displayName, turma) {
   const supabase = getSupabase();
   const { data: sessionData } = await supabase.auth.getSession();
   let session = sessionData.session;
@@ -32,16 +32,15 @@ export async function ensureAnonymousSession(displayName) {
   }
 
   if (!session?.user?.id) throw new Error("Não foi possível criar sua sessão.");
-  await saveProfile(session.user.id, displayName);
+  await saveProfile(session.user.id, displayName, turma);
   return session;
 }
 
-export async function saveProfile(userId, displayName) {
+export async function saveProfile(userId, displayName, turma) {
   const cleanName = normalizeName(displayName);
-  const { error } = await getSupabase().from("profiles").upsert(
-    { id: userId, display_name: cleanName, updated_at: new Date().toISOString() },
-    { onConflict: "id" },
-  );
+  const row = { id: userId, display_name: cleanName, updated_at: new Date().toISOString() };
+  if (turma === "3ano" || turma === "9ano") row.turma = turma; // sem turma informada, mantém a que já estava salva
+  const { error } = await getSupabase().from("profiles").upsert(row, { onConflict: "id" });
   if (error) throw error;
 }
 
@@ -50,7 +49,7 @@ export async function getOwnProfile() {
   const { data: sessionData } = await supabase.auth.getSession();
   const userId = sessionData.session?.user?.id;
   if (!userId) return null;
-  const { data, error } = await supabase.from("profiles").select("id, display_name").eq("id", userId).maybeSingle();
+  const { data, error } = await supabase.from("profiles").select("id, display_name, turma").eq("id", userId).maybeSingle();
   if (error) throw error;
   return data;
 }

@@ -125,7 +125,7 @@ export function mountAdmin(root) {
     try {
       const [drive, data] = await Promise.all([adminFetch("/api/admin-drive-status"), adminFetch("/api/admin-dashboard")]);
       say(drive.connected
-        ? `Google Drive conectado. Pasta: ${drive.folderName || config.eventTitle}.`
+        ? `Google Drive conectado. Pasta: ${drive.folderName || config.eventTitle} (com as subpastas 3º ano e 9º ano).`
         : `Google Drive não conectado${drive.error ? `: ${drive.error}` : ". Toque em Conectar para autorizar."}`);
       panel.hidden = false;
       root.querySelector("#stats").innerHTML = [

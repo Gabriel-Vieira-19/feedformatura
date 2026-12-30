@@ -20,6 +20,7 @@ import { isIos, isStandalone } from "./lib/push.js";
 import { Stream } from "./views/stream.js";
 
 const NAME_KEY = "feed_display_name";
+const TURMA_KEY = "feed_turma";
 const app = document.getElementById("app");
 
 document.title = `${config.appName} · ${config.eventTitle}`;
@@ -44,6 +45,16 @@ function storeName(name) {
   try { localStorage.setItem(NAME_KEY, name); } catch { /* sem armazenamento local */ }
 }
 
+const validTurma = value => (value === "3ano" || value === "9ano" ? value : "");
+
+function readStoredTurma() {
+  try { return validTurma(localStorage.getItem(TURMA_KEY) || ""); } catch { return ""; }
+}
+
+function storeTurma(turma) {
+  try { if (validTurma(turma)) localStorage.setItem(TURMA_KEY, turma); } catch { /* sem armazenamento local */ }
+}
+
 /*
   O app da tela inicial do iPhone não enxerga o armazenamento do Safari. Para a pessoa não precisar
   escrever o nome de novo, o nome fica no endereço da página (?n=...&t=...): ao adicionar à tela inicial,
@@ -51,11 +62,12 @@ function storeName(name) {
 */
 const CARRY_MS = 3 * 3600 * 1000;
 
-function carryName(name) {
+function carryName(name, turma = "") {
   try {
     const url = new URL(location.href);
     if (url.searchParams.get("admin")) return;
     url.searchParams.set("n", normalizeName(name));
+    if (validTurma(turma)) url.searchParams.set("g", turma);
     url.searchParams.set("t", String(Date.now()));
     history.replaceState(null, "", url.pathname + url.search + url.hash);
   } catch { /* sem história do navegador */ }
@@ -66,8 +78,9 @@ function readCarriedName() {
     const params = new URLSearchParams(location.search);
     const name = normalizeName(params.get("n") || "");
     const at = Number(params.get("t") || 0);
-    return { name, fresh: name.length >= 2 && Date.now() - at < CARRY_MS && at <= Date.now() + 60_000 };
-  } catch { return { name: "", fresh: false }; }
+    const turma = validTurma(params.get("g") || "");
+    return { name, turma, fresh: name.length >= 2 && Date.now() - at < CARRY_MS && at <= Date.now() + 60_000 };
+  } catch { return { name: "", turma: "", fresh: false }; }
 }
 
 /* ---------- aplicativo principal ---------- */
@@ -349,28 +362,31 @@ async function bootstrap() {
   const carried = readCarriedName();
 
   if (profile) {
-    if (!standalone) carryName(profile.display_name);
+    storeTurma(profile.turma);
+    if (!standalone) carryName(profile.display_name, profile.turma);
     return startApp(profile);
   }
 
-  const enter = async displayName => {
+  const enter = async (displayName, turmaChoice) => {
     const clean = normalizeName(displayName);
-    const session = await ensureAnonymousSession(clean);
+    const turma = validTurma(turmaChoice);
+    const session = await ensureAnonymousSession(clean, turma);
     storeName(clean);
-    if (!standalone) carryName(clean);
-    startApp({ id: session.user.id, display_name: clean });
+    storeTurma(turma);
+    if (!standalone) carryName(clean, turma);
+    startApp({ id: session.user.id, display_name: clean, turma });
   };
 
   // App da tela inicial (iPhone): o nome que a pessoa escreveu no Safari vem no endereço do ícone.
-  if (standalone && carried.fresh) {
+  if (standalone && carried.fresh && carried.turma) {
     try {
       history.replaceState(null, "", "/");
-      await enter(carried.name);
+      await enter(carried.name, carried.turma);
       return undefined;
     } catch { /* cai na tela de entrada, já com o nome preenchido */ }
   }
 
-  const showOnboarding = () => renderOnboarding(app, { prefill: readStoredName() || carried.name, onSubmit: enter });
+  const showOnboarding = () => renderOnboarding(app, { prefill: readStoredName() || carried.name, prefillTurma: readStoredTurma() || carried.turma, onSubmit: enter });
 
   // iPhone no Safari: primeiro adicionar à tela inicial, porque o app instalado não enxerga o que o Safari guardou.
   if (isIos() && !standalone && !sessionStorage.getItem("feed_gate_skip")) {

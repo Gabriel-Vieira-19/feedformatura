@@ -1,8 +1,8 @@
-import { config, splitEventTitle } from "../config.js";
+import { config, splitEventTitle, TURMAS } from "../config.js";
 import { escapeHtml, normalizeName } from "../lib/utils.js";
 
 /** Tela de entrada: só pede um nome. Resolve com o nome quando o formulário é aceito. */
-export function renderOnboarding(root, { prefill = "", onSubmit }) {
+export function renderOnboarding(root, { prefill = "", prefillTurma = "", onSubmit }) {
   const { name, number } = splitEventTitle();
   root.innerHTML = `
     <main class="welcome">
@@ -18,6 +18,10 @@ export function renderOnboarding(root, { prefill = "", onSubmit }) {
           <input id="display-name" class="input" maxlength="${config.maxDisplayNameLength}" autocomplete="given-name" autocapitalize="words" placeholder="Seu nome" value="${escapeHtml(prefill)}" />
           <div id="name-error" class="error-text" role="alert"></div>
         </div>
+        <fieldset class="turma-pick">
+          <legend>Você é</legend>
+          ${TURMAS.map(item => `<label class="turma-opt"><input type="radio" name="turma" value="${item.id}"${item.id === prefillTurma ? " checked" : ""} /><span>${escapeHtml(item.label)}</span></label>`).join("")}
+        </fieldset>
         <div class="consent" role="group" aria-label="Antes de entrar">
           <strong>Antes de entrar, saiba que:</strong>
           <ul>
@@ -43,6 +47,11 @@ export function renderOnboarding(root, { prefill = "", onSubmit }) {
       input.focus();
       return;
     }
+    const turma = root.querySelector('input[name="turma"]:checked')?.value || "";
+    if (!turma) {
+      errorBox.textContent = "Escolha se você é convidado do 9º ano ou do 3º ano.";
+      return;
+    }
     if (!root.querySelector("#consent").checked) {
       errorBox.textContent = "Marque que entendeu como suas fotos serão vistas para entrar.";
       return;
@@ -52,7 +61,7 @@ export function renderOnboarding(root, { prefill = "", onSubmit }) {
     button.textContent = "Entrando";
     errorBox.textContent = "";
     try {
-      await onSubmit(value);
+      await onSubmit(value, turma);
     } catch (error) {
       errorBox.textContent = error.message || "Não foi possível entrar agora. Tente de novo.";
       button.disabled = false;

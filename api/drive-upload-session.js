@@ -1,6 +1,6 @@
 import { createResumableSession, ensureDriveFolders, findCompletedUploadFile, getDriveAccessToken } from "../server/google-drive.js";
 import { handleError, json, methodNotAllowed, readJson } from "../server/http.js";
-import { requireUser } from "../server/supabase-admin.js";
+import { getUserTurma, requireUser } from "../server/supabase-admin.js";
 import {
   MAX_ORIGINAL_BYTES,
   MAX_PREVIEW_BYTES,
@@ -41,7 +41,7 @@ export default async function handler(req, res) {
     }
 
     const accessToken = await getDriveAccessToken();
-    const folders = await ensureDriveFolders(accessToken);
+    const folders = await ensureDriveFolders(accessToken, await getUserTurma(user.id));
     const folderId = kind === "original" ? folders.originalsId : folders.previewsId;
 
     // Idempotência: se este upload já terminou numa tentativa anterior,

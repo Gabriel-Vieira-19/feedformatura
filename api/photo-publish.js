@@ -1,6 +1,6 @@
 import { ensureDriveFolders, getDriveAccessToken, getDriveFile } from "../server/google-drive.js";
 import { handleError, json, methodNotAllowed, readJson } from "../server/http.js";
-import { getAdminSupabase, requireUser } from "../server/supabase-admin.js";
+import { getAdminSupabase, getUserTurma, requireUser } from "../server/supabase-admin.js";
 import { MAX_BOOMERANG_MS, MAX_PREVIEW_BYTES, MEDIA_BOOMERANG, normalizeMime, parseMediaType, validateUploadMime } from "../server/media-types.js";
 
 function isUuid(value) {
@@ -53,7 +53,8 @@ export default async function handler(req, res) {
     }
 
     const accessToken = await getDriveAccessToken();
-    const folders = await ensureDriveFolders(accessToken);
+    const turma = await getUserTurma(user.id);
+    const folders = await ensureDriveFolders(accessToken, turma);
     const [original, preview] = await Promise.all([
       getDriveFile(accessToken, originalFileId),
       getDriveFile(accessToken, previewFileId),
@@ -91,6 +92,7 @@ export default async function handler(req, res) {
     const row = {
       user_id: user.id,
       display_name: profile.display_name,
+      turma: turma || null,
       upload_group_id: uploadGroupId,
       original_drive_id: original.id,
       preview_drive_id: preview.id,

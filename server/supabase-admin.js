@@ -60,3 +60,10 @@ export async function setSettings(entries) {
   const { error } = await supabase.from("app_settings").upsert(rows, { onConflict: "key" });
   if (error) throw error;
 }
+
+/** Turma declarada pela pessoa na entrada ("3ano" | "9ano"). Só serve para separar as pastas no Drive. */
+export async function getUserTurma(userId) {
+  const { data, error } = await getAdminSupabase().from("profiles").select("turma").eq("id", userId).maybeSingle();
+  if (error) throw error;
+  return data?.turma === "3ano" || data?.turma === "9ano" ? data.turma : "";
+}

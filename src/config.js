@@ -15,6 +15,13 @@ export const config = Object.freeze({
   downloadChunkBytes: 3 * 1024 * 1024,
 });
 
+/** Turmas convidadas: o valor vai para o banco; o rótulo aparece na tela. */
+export const TURMAS = Object.freeze([
+  { id: "9ano", label: "Convidado do 9º ano" },
+  { id: "3ano", label: "Convidado do 3º ano" },
+]);
+export const turmaLabel = id => TURMAS.find(item => item.id === id)?.label || "";
+
 export function assertPublicConfig() {
   const missing = [];
   if (!config.supabaseUrl) missing.push("VITE_SUPABASE_URL");

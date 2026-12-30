@@ -6,6 +6,10 @@ const ROOT_FOLDER_NAME = "Revela Formatura";
 const ORIGINALS_FOLDER_NAME = "Originais";
 const PREVIEWS_FOLDER_NAME = "Prévias";
 
+/* Pastas por turma: Revela Formatura / 3º ano / Originais e Prévias (idem para o 9º ano). */
+export const TURMA_FOLDERS = Object.freeze({ "3ano": "3º ano", "9ano": "9º ano" });
+const SEM_TURMA_FOLDER_NAME = "Sem turma";
+
 function env(name) {
   const value = String(process.env[name] || "").trim();
   if (!value) throw new Error(`Variável ${name} não configurada.`);
@@ -144,35 +148,50 @@ async function folderIsValid(accessToken, id) {
   }
 }
 
-export async function ensureDriveFolders(accessToken) {
+async function ensureRootFolder(accessToken) {
   let rootId = await getSetting("google_drive_root_folder_id");
-  let originalsId = await getSetting("google_drive_originals_folder_id");
-  let previewsId = await getSetting("google_drive_previews_folder_id");
-
   if (!(await folderIsValid(accessToken, rootId))) {
-    const folder = await createFolder(accessToken, ROOT_FOLDER_NAME);
-    rootId = folder.id;
+    rootId = (await createFolder(accessToken, ROOT_FOLDER_NAME)).id;
+    await setSettings({ google_drive_root_folder_id: rootId, google_drive_folder_name: ROOT_FOLDER_NAME });
+  }
+  return rootId;
+}
+
+/** Devolve as pastas de Originais e Prévias da turma ("3ano", "9ano" ou vazio = "Sem turma"), criando o que faltar. */
+export async function ensureDriveFolders(accessToken, turma = "") {
+  const key = TURMA_FOLDERS[turma] ? turma : "sem_turma";
+  const label = TURMA_FOLDERS[key] || SEM_TURMA_FOLDER_NAME;
+  const rootId = await ensureRootFolder(accessToken);
+
+  const names = { turma: `google_drive_${key}_folder_id`, originals: `google_drive_${key}_originals_folder_id`, previews: `google_drive_${key}_previews_folder_id` };
+  let turmaId = await getSetting(names.turma);
+  let originalsId = await getSetting(names.originals);
+  let previewsId = await getSetting(names.previews);
+
+  if (!(await folderIsValid(accessToken, turmaId))) {
+    turmaId = (await createFolder(accessToken, label, rootId)).id;
     originalsId = null;
     previewsId = null;
   }
-  if (!(await folderIsValid(accessToken, originalsId))) originalsId = (await createFolder(accessToken, ORIGINALS_FOLDER_NAME, rootId)).id;
-  if (!(await folderIsValid(accessToken, previewsId))) previewsId = (await createFolder(accessToken, PREVIEWS_FOLDER_NAME, rootId)).id;
+  if (!(await folderIsValid(accessToken, originalsId))) originalsId = (await createFolder(accessToken, ORIGINALS_FOLDER_NAME, turmaId)).id;
+  if (!(await folderIsValid(accessToken, previewsId))) previewsId = (await createFolder(accessToken, PREVIEWS_FOLDER_NAME, turmaId)).id;
 
-  await setSettings({
-    google_drive_root_folder_id: rootId,
-    google_drive_originals_folder_id: originalsId,
-    google_drive_previews_folder_id: previewsId,
-    google_drive_folder_name: ROOT_FOLDER_NAME,
-  });
+  await setSettings({ [names.turma]: turmaId, [names.originals]: originalsId, [names.previews]: previewsId });
+  return { rootId, turmaId, originalsId, previewsId, folderName: ROOT_FOLDER_NAME };
+}
 
-  return { rootId, originalsId, previewsId, folderName: ROOT_FOLDER_NAME };
+/** Cria as pastas das duas turmas de uma vez (ao conectar o Drive e no painel). */
+export async function ensureAllTurmaFolders(accessToken) {
+  const result = {};
+  for (const turma of Object.keys(TURMA_FOLDERS)) result[turma] = await ensureDriveFolders(accessToken, turma);
+  return { rootId: result["3ano"].rootId, folderName: ROOT_FOLDER_NAME, turmas: result };
 }
 
 export async function connectDriveWithCode(code) {
   const tokens = await exchangeAuthorizationCode(code);
   if (!tokens.refresh_token) throw new Error("O Google não devolveu um refresh token. Tente conectar novamente e aceite o acesso solicitado.");
   await setSetting("google_drive_refresh_token", tokens.refresh_token);
-  const folders = await ensureDriveFolders(tokens.access_token);
+  const folders = await ensureAllTurmaFolders(tokens.access_token);
   await setSetting("google_drive_connected_at", new Date().toISOString());
   return folders;
 }
@@ -182,7 +201,7 @@ export async function getDriveStatus() {
   if (!refreshToken) return { connected: false };
   try {
     const accessToken = await getDriveAccessToken();
-    const folders = await ensureDriveFolders(accessToken);
+    const folders = await ensureAllTurmaFolders(accessToken);
     return { connected: true, ...folders };
   } catch (error) {
     return { connected: false, error: error.message };
