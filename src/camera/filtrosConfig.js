@@ -105,6 +105,10 @@ export const filtrosConfig = {
   ],
 };
 
+/* Na formatura os efeitos de rosto ficam desligados. Para religar, mude para true. */
+export const EFFECTS_ENABLED = false;
+
 export function getEnabledEffects() {
+  if (!EFFECTS_ENABLED) return [];
   return filtrosConfig.effects.filter(effect => effect.enabled !== false);
 }

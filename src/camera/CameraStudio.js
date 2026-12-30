@@ -57,7 +57,7 @@ export class CameraStudio {
   warmup() {
     const run = () => {
       this.stage.face.preload(getEnabledEffects());
-      this.#ensureTracker();
+      if (getEnabledEffects().length) this.#ensureTracker();
     };
     if ("requestIdleCallback" in window) window.requestIdleCallback(run, { timeout: 1200 });
     else setTimeout(run, 400);

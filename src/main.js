@@ -292,11 +292,10 @@ function startApp(profile) {
   const prefetch = () => {
     import("./views/camera.js").catch(() => {});
     import("./camera/CameraStudio.js").catch(() => {});
-    // Rastreamento de rosto e imagens dos efeitos: baixa agora (sem rodar nada) para o efeito aparecer na hora.
+    // Modelo de rosto usado só pela colagem (centralizar o rosto): baixa em segundo plano.
     setTimeout(() => {
       const saver = navigator.connection?.saveData || /(^|-)2g$/.test(navigator.connection?.effectiveType || "");
       if (saver) return;
-      import("./camera/FaceTracker.js").catch(() => {});
       for (const url of ["/mediapipe/face_landmarker.task", "/mediapipe/wasm/vision_wasm_internal.wasm", "/mediapipe/wasm/vision_wasm_internal.js"]) {
         fetch(url, { priority: "low" }).catch(() => {});
       }

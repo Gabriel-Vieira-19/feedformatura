@@ -193,7 +193,7 @@ export async function openCamera({ restore = null, onPublished = () => {}, onSav
     rail.hidden = false;
     rail.innerHTML = `
       <button class="rail-btn" type="button" data-panel="filters" aria-pressed="${panel === "filters"}"><span class="glass">${icons.palette}</span><small>Filtros</small></button>
-      <button class="rail-btn" type="button" data-panel="effects" aria-pressed="${panel === "effects"}"><span class="glass">${icons.sparkle}</span><small>Efeitos</small></button>`;
+      ${effects.length ? `<button class="rail-btn" type="button" data-panel="effects" aria-pressed="${panel === "effects"}"><span class="glass">${icons.sparkle}</span><small>Efeitos</small></button>` : ""}`;
     bottom.innerHTML = `
       <div data-panel-body></div>
       <div class="capture-row">
