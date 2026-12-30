@@ -13,8 +13,8 @@ const kindOf = tag => (String(tag || "").startsWith("likes") ? "likes" : "posts"
 
 self.addEventListener("push", event => {
   let data = {};
-  try { data = event.data ? event.data.json() : {}; } catch { data = { title: "Novidade na festa", body: event.data?.text() || "" }; }
-  const title = data.title || "Novidade na festa";
+  try { data = event.data ? event.data.json() : {}; } catch { data = { title: "Novidade na formatura", body: event.data?.text() || "" }; }
+  const title = data.title || "Novidade na formatura";
   const kind = kindOf(data.tag);
   event.waitUntil((async () => {
     const clients = await self.clients.matchAll({ type: "window", includeUncontrolled: true });

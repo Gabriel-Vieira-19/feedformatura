@@ -20,7 +20,7 @@ export function renderInstallGate(root, { onContinue }) {
         ${number ? `<div class="numeral" aria-hidden="true">${escapeHtml(number)}</div>` : ""}
         <div class="welcome-brand"><span class="brand-mark" aria-hidden="true"></span><span>${escapeHtml(config.appName)}</span></div>
         <h1 class="display" style="margin-top:.9rem">Primeiro, adicione à tela inicial</h1>
-        <p>No iPhone, o app só guarda seu nome e suas fotos se você entrar <b>pelo ícone</b>. Faça isso agora, antes de entrar na festa:</p>
+        <p>No iPhone, o app só guarda seu nome e suas fotos se você entrar <b>pelo ícone</b>. Faça isso agora, antes de entrar na formatura:</p>
       </div>
       <div>
         <ol class="install-steps">

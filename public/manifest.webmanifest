@@ -1,14 +1,14 @@
 {
   "name": "Revela",
   "short_name": "Revela",
-  "description": "O feed de fotos, boomerangs e colagens da festa",
+  "description": "O feed de fotos, boomerangs e colagens da formatura",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
   "handle_links": "not-preferred",
   "orientation": "portrait",
-  "background_color": "#071a33",
-  "theme_color": "#071a33",
+  "background_color": "#230209",
+  "theme_color": "#230209",
   "icons": [
     { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
     { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },

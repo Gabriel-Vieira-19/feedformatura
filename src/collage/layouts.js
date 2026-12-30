@@ -5,10 +5,10 @@
 */
 
 export const themes = [
-  { id: "noite", label: "Noite", bg: "#071a33", edge: "#d8b36a", ink: "#f5efdf", empty: "rgba(245,239,223,.09)" },
-  { id: "ouro", label: "Ouro", bg: "#d8b36a", edge: "#071a33", ink: "#071a33", empty: "rgba(7,26,51,.12)" },
-  { id: "creme", label: "Creme", bg: "#f5efdf", edge: "#b8924a", ink: "#071a33", empty: "rgba(7,26,51,.08)" },
-  { id: "preto", label: "Preto", bg: "#0a0a0c", edge: "#f5efdf", ink: "#f5efdf", empty: "rgba(245,239,223,.09)" },
+  { id: "noite", label: "Vinho", bg: "#230209", edge: "#fbead6", ink: "#f4e2cf", empty: "rgba(244,226,207,.09)" },
+  { id: "ouro", label: "Creme", bg: "#fbead6", edge: "#230209", ink: "#230209", empty: "rgba(35,2,9,.12)" },
+  { id: "creme", label: "Bordô", bg: "#710e20", edge: "#fbead6", ink: "#fbead6", empty: "rgba(251,234,214,.1)" },
+  { id: "preto", label: "Preto", bg: "#0a0a0c", edge: "#f4e2cf", ink: "#f4e2cf", empty: "rgba(244,226,207,.09)" },
 ];
 
 const W = 1080;

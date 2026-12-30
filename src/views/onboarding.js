@@ -21,13 +21,13 @@ export function renderOnboarding(root, { prefill = "", onSubmit }) {
         <div class="consent" role="group" aria-label="Antes de entrar">
           <strong>Antes de entrar, saiba que:</strong>
           <ul>
-            <li>As fotos, boomerangs e colagens que você <b>publicar</b> ficam visíveis para as outras pessoas da festa, com o seu nome.</li>
-            <li>O <b>dono da festa tem acesso a todas as publicações</b>, incluindo os originais.</li>
+            <li>As fotos, boomerangs e colagens que você <b>publicar</b> ficam visíveis para as outras pessoas da formatura, com o seu nome.</li>
+            <li>A <b>organização da formatura tem acesso a todas as publicações</b>, incluindo os originais.</li>
             <li>Rascunhos ficam só no seu aparelho até você publicar.</li>
           </ul>
           <label class="check"><input id="consent" type="checkbox" /><span>Entendi e quero entrar</span></label>
         </div>
-        <button class="btn btn-primary btn-block" type="submit" style="margin-top:.5rem">Entrar na festa</button>
+        <button class="btn btn-primary btn-block" type="submit" style="margin-top:.5rem">Entrar na formatura</button>
       </form>
     </main>`;
 
@@ -56,7 +56,7 @@ export function renderOnboarding(root, { prefill = "", onSubmit }) {
     } catch (error) {
       errorBox.textContent = error.message || "Não foi possível entrar agora. Tente de novo.";
       button.disabled = false;
-      button.textContent = "Entrar na festa";
+      button.textContent = "Entrar na formatura";
     }
   });
 }

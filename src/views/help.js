@@ -7,15 +7,15 @@ const sections = [
   {
     title: "Primeiros passos",
     items: [
-      ["O que é este app?", "É o feed da festa. Todo mundo tira fotos, boomerangs e colagens na hora, publica aqui e vê o que os outros publicaram. Dá para curtir as publicações."],
+      ["O que é este app?", "É o feed da formatura. Todo mundo tira fotos, boomerangs e colagens na hora, publica aqui e vê o que os outros publicaram. Dá para curtir as publicações."],
       ["Preciso criar conta?", "Não. Você só escreve seu nome na entrada. Depois pode trocar o nome quando quiser, tocando em Perfil."],
-      ["Quem vê as minhas fotos?", "As outras pessoas da festa veem o que você publicar, junto com o seu nome. O dono da festa tem acesso a todas as publicações, inclusive aos originais. Rascunhos só você vê, porque ficam no seu aparelho."],
+      ["Quem vê as minhas fotos?", "As outras pessoas da formatura veem o que você publicar, junto com o seu nome. A organização da formatura tem acesso a todas as publicações, inclusive aos originais. Rascunhos só você vê, porque ficam no seu aparelho."],
     ],
   },
   {
     title: "Tirar foto e boomerang",
     items: [
-      ["Como tiro uma foto?", "Toque no botão redondo dourado no meio da barra de baixo. A câmera abre em tela cheia. Toque no botão grande para tirar. Depois você escolhe: Publicar na festa, Salvar sem publicar ou Tirar outra."],
+      ["Como tiro uma foto?", "Toque no botão redondo com o capelo no meio da barra de baixo. A câmera abre em tela cheia. Toque no botão grande para tirar. Depois você escolhe: Publicar na festa, Salvar sem publicar ou Tirar outra."],
       ["O que é boomerang?", "É um vídeo bem curtinho que vai e volta, sem som. Na câmera, toque em BOOMERANG embaixo do botão grande e depois no botão para gravar. Fique parado e se mexa um pouco: fica mais engraçado."],
       ["Como mudo entre câmera da frente e de trás?", "Toque no botão de setas no canto de cima, à direita da câmera. A câmera da frente fica espelhada, como no espelho. A de trás mostra do jeito real."],
       ["Como uso o flash?", "Toque no raio no topo da câmera (ele fica dourado quando está ligado). Na câmera da frente, a tela acende em branco na hora da foto, e vira uma moldura clara enquanto você grava o boomerang. Quanto mais escuro o ambiente, mais forte a luz; num lugar já iluminado ela pesa menos, para não estourar o rosto. Para o flash da tela render o máximo, deixe o brilho do celular alto. Na câmera de trás, a lanterna acende só na hora do clique, nos aparelhos que deixam o navegador usar a lanterna. No iPhone o Safari não libera a lanterna, então lá o botão só aparece na câmera da frente."],
@@ -24,7 +24,7 @@ const sections = [
       ["Posso tirar a foto com o celular deitado?", "Pode. O app percebe como você segura o celular (em pé, deitado para um lado ou para o outro, ou de cabeça para baixo) e salva a foto do lado certo. Fotos deitadas aparecem no feed num cartão mais largo, com o fundo preenchido. No iPhone, aceite quando o Safari pedir acesso a movimento e orientação; sem isso o app não sabe de que lado você está segurando."],
       ["Como uso os filtros?", "Na câmera, toque em Filtros, na lateral direita. Deslize a fileira para os lados para ver todos e toque no que quiser. Escolha Original para ficar sem filtro. O resultado da foto fica igual ao que você vê na tela."],
       ["Como uso os efeitos?", "Toque em Efeitos, na lateral direita. Eles usam o rosto do aniversariante, por exemplo como tatuagem ou confete, e seguem o seu rosto. Deixe o rosto bem à vista e com luz. Para tirar o efeito, escolha a opção sem efeito."],
-      ["Posso usar fotos da galeria?", "Não. Só valem fotos e vídeos feitos na hora, dentro do app ou pelo botão Nativa, para o feed ser só de registros da festa."],
+      ["Posso usar fotos da galeria?", "Não. Só valem fotos e vídeos feitos na hora, dentro do app ou pelo botão Nativa, para o feed ser só de registros da formatura."],
     ],
   },
   {

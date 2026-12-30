@@ -4,8 +4,8 @@ export const config = Object.freeze({
   supabaseUrl: String(env.VITE_SUPABASE_URL || "").trim().replace(/\/$/, ""),
   supabasePublishableKey: String(env.VITE_SUPABASE_PUBLISHABLE_KEY || "").trim(),
   appName: String(env.VITE_APP_NAME || "Revela").trim(),
-  eventTitle: String(env.VITE_EVENT_TITLE || "PEDRO 18").trim(),
-  eventSubtitle: String(env.VITE_EVENT_SUBTITLE || "Momentos da festa").trim(),
+  eventTitle: String(env.VITE_EVENT_TITLE || "Nossa Formatura").trim(),
+  eventSubtitle: String(env.VITE_EVENT_SUBTITLE || "9º e 3º ano").trim(),
   feedPageSize: 12,
   maxPhotoBytes: 30 * 1024 * 1024,
   maxDisplayNameLength: 40,
@@ -22,7 +22,7 @@ export function assertPublicConfig() {
   return missing;
 }
 
-/** "PEDRO 18" -> { name: "PEDRO", number: "18" }. Sem número, number fica vazio. */
+/** "Nossa Formatura" -> { name: "PEDRO", number: "18" }. Sem número, number fica vazio. */
 export function splitEventTitle(title = config.eventTitle) {
   const match = /^(.*?)(\d{1,3})\s*$/.exec(title.trim());
   if (!match) return { name: title.trim(), number: "" };

@@ -2,7 +2,7 @@ import crypto from "node:crypto";
 import { getSetting, setSetting, setSettings } from "./supabase-admin.js";
 
 const DRIVE_SCOPE = "https://www.googleapis.com/auth/drive.file";
-const ROOT_FOLDER_NAME = "Pedro Momentos";
+const ROOT_FOLDER_NAME = "Revela Formatura";
 const ORIGINALS_FOLDER_NAME = "Originais";
 const PREVIEWS_FOLDER_NAME = "Prévias";
 

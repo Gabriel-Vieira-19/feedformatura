@@ -65,7 +65,7 @@ export function openProfile({ profile, onNameChanged = () => {} }) {
 
       <section class="panel">
         <h2>Privacidade</h2>
-        <p class="panel-note">Suas publicações aparecem para as outras pessoas da festa, e o dono da festa tem acesso a todas elas, inclusive aos originais. Rascunhos ficam só neste aparelho.</p>
+        <p class="panel-note">Suas publicações aparecem para as outras pessoas da formatura, e a organização da formatura tem acesso a todas elas, inclusive aos originais. Rascunhos ficam só neste aparelho.</p>
       </section>
     </div>`;
   document.body.appendChild(root);

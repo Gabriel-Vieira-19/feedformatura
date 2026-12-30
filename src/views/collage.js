@@ -127,7 +127,7 @@ export function openCollageEditor(layout, { getUserId = () => null, onPublished 
     redraw();
     const { body, close } = sheet(`
       <h2>Quadro ${index + 1}</h2>
-      <button class="sheet-option" type="button" data-src="camera"><span>${icons.camera}</span><b>Tirar foto agora</b><small>Com filtros e efeitos da festa, ou sem nada</small></button>
+      <button class="sheet-option" type="button" data-src="camera"><span>${icons.camera}</span><b>Tirar foto agora</b><small>Com filtros, ou sem nada</small></button>
       <button class="sheet-option" type="button" data-src="library"><span>${icons.user}</span><b>Minhas fotos</b><small>Rascunhos e publicações de Meus cliques</small></button>
       ${photos[index] ? `<button class="sheet-option" type="button" data-src="adjust"><span>${icons.user}</span><b>Ajustar o enquadramento</b><small>Mover e aproximar o rosto neste quadro</small></button>` : ""}
       ${photos[index] ? `<button class="sheet-option" type="button" data-src="clear"><span>${icons.close}</span><b>Esvaziar este quadro</b></button>` : ""}`);

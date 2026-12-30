@@ -17,13 +17,13 @@ function page(res, { ok, message }) {
 <html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex"><title>${ok ? "Drive conectado" : "Não foi possível conectar"}</title>
 <style>
-  body{margin:0;min-height:100dvh;display:grid;place-items:center;padding:1.5rem;background:#071a33;color:#f5efdf;font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+  body{margin:0;min-height:100dvh;display:grid;place-items:center;padding:1.5rem;background:#230209;color:#f4e2cf;font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
   main{max-width:26rem;text-align:center}
-  .mark{width:4rem;height:4rem;margin:0 auto 1rem;border-radius:50%;display:grid;place-items:center;font-size:2rem;background:${ok ? "#d8b36a" : "#ff8aa1"};color:#071a33}
+  .mark{width:4rem;height:4rem;margin:0 auto 1rem;border-radius:50%;display:grid;place-items:center;font-size:2rem;background:${ok ? "#fbead6" : "#ff8aa1"};color:#230209}
   h1{margin:.25rem 0 .5rem;font-size:1.5rem}
-  p{margin:.5rem 0;color:#aeb9c7}
-  a.btn{display:inline-block;margin-top:1.25rem;padding:.85rem 1.4rem;border-radius:999px;background:#d8b36a;color:#071a33;font-weight:700;text-decoration:none}
-  small{display:block;margin-top:1rem;color:#aeb9c7}
+  p{margin:.5rem 0;color:#c8a09e}
+  a.btn{display:inline-block;margin-top:1.25rem;padding:.85rem 1.4rem;border-radius:999px;background:#fbead6;color:#230209;font-weight:700;text-decoration:none}
+  small{display:block;margin-top:1rem;color:#c8a09e}
 </style></head><body><main>
   <div class="mark" aria-hidden="true">${ok ? "&#10003;" : "!"}</div>
   <h1>${ok ? "Drive conectado" : "Não foi possível conectar"}</h1>

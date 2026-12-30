@@ -33,7 +33,7 @@ export async function openCamera({ restore = null, onPublished = () => {}, onSav
   root.className = "studio";
   root.setAttribute("role", "dialog");
   root.setAttribute("aria-modal", "true");
-  root.setAttribute("aria-label", "Câmera da festa");
+  root.setAttribute("aria-label", "Câmera da formatura");
   root.innerHTML = `
     <div class="stage-wrap" data-wrap>
       <div class="stage" data-stage style="width:0;height:0">
@@ -387,7 +387,7 @@ export async function openCamera({ restore = null, onPublished = () => {}, onSav
         <p data-hint>Não feche esta tela. Se a internet cair, a próxima tentativa continua de onde parou.</p>
       </div>
       <div class="review-actions">
-        <button class="btn btn-primary btn-block" type="button" data-act="publish">${pick ? "Usar esta foto" : "Publicar na festa"}</button>
+        <button class="btn btn-primary btn-block" type="button" data-act="publish">${pick ? "Usar esta foto" : "Publicar no feed"}</button>
         ${pick ? "" : `<button class="btn btn-ghost btn-block" type="button" data-act="draft">Salvar em Meus cliques (sem publicar)</button>`}
         <button class="btn btn-ghost btn-block" type="button" data-act="retake">${capture.mediaType === "boomerang" ? "Gravar outro" : "Tirar outra"}</button>
       </div>`;

@@ -49,7 +49,7 @@ export class Stream {
     this.loaded = false;
     this.observer = null;
 
-    const title = mode === "mine" ? "Meus cliques" : "Feed da festa";
+    const title = mode === "mine" ? "Meus cliques" : "Feed da Formatura";
     const lead = mode === "mine"
       ? "Suas publicações. Só você pode baixar os originais."
       : "Tudo o que está acontecendo, em tempo real.";
@@ -264,7 +264,7 @@ export class Stream {
     this.observer?.disconnect();
     if (!this.photos.length) {
       this.list.innerHTML = this.mode === "mine"
-        ? `<div class="empty"><h2>Você ainda não publicou nada</h2><p>Toque no botão central e registre o primeiro momento da festa.</p></div>`
+        ? `<div class="empty"><h2>Você ainda não publicou nada</h2><p>Toque no botão central e registre o primeiro momento da formatura.</p></div>`
         : `<div class="empty"><h2>O feed está vazio</h2><p>Seja a primeira pessoa a publicar. Toque no botão central.</p></div>`;
       this.moreBox.hidden = true;
       return;

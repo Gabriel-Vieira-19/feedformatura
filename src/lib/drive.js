@@ -75,7 +75,7 @@ export async function createFeedPreview(blob) {
       const ctx = canvas.getContext("2d", { alpha: false });
       if (!ctx) throw new Error("Seu navegador não conseguiu preparar a prévia.");
       ctx.imageSmoothingQuality = "high";
-      ctx.fillStyle = "#071a33";
+      ctx.fillStyle = "#230209";
       ctx.fillRect(0, 0, width, height);
       source.draw(ctx, width, height);
       result = await canvasToBlob(canvas, quality);
@@ -276,6 +276,6 @@ export async function downloadOriginal(photo, onProgress) {
 
   const mimeType = baseMime(photo.mime_type || chunks[0]?.type);
   const prefix = photo.media_type === "boomerang" ? "boomerang" : "foto";
-  const filename = `${config.eventTitle.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "festa"}-${prefix}-${photo.id.slice(0, 8)}.${extensionFromMime(mimeType)}`;
+  const filename = `${config.eventTitle.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "formatura"}-${prefix}-${photo.id.slice(0, 8)}.${extensionFromMime(mimeType)}`;
   return { blob: new Blob(chunks, { type: mimeType }), filename };
 }

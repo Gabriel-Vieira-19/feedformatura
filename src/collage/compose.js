@@ -49,7 +49,7 @@ export function drawCollage(ctx, layout, themeId, photos, { scale = 1, showEmpty
 
   if (layout.film) {
     // furinhos de filme nas laterais
-    ctx.fillStyle = "#f5efdf";
+    ctx.fillStyle = "#f4e2cf";
     const holeW = 26, holeH = 34, step = 62;
     for (const x of [40, layout.w - 40 - holeW]) {
       for (let y = 30; y < layout.h - holeH; y += step) {
@@ -69,7 +69,7 @@ export function drawCollage(ctx, layout, themeId, photos, { scale = 1, showEmpty
       ctx.restore();
       if (index === adjustIndex) {
         ctx.lineWidth = 8;
-        ctx.strokeStyle = "#d8b36a";
+        ctx.strokeStyle = "#fbead6";
         roundedPath(ctx, slot.x + 4, slot.y + 4, slot.w - 8, slot.h - 8, layout.radius);
         ctx.stroke();
       } else if (!layout.film) {
@@ -79,12 +79,12 @@ export function drawCollage(ctx, layout, themeId, photos, { scale = 1, showEmpty
         ctx.stroke();
       }
     } else if (showEmpty) {
-      ctx.fillStyle = layout.film ? "rgba(245,239,223,.09)" : theme.empty;
+      ctx.fillStyle = layout.film ? "rgba(244,226,207,.09)" : theme.empty;
       roundedPath(ctx, slot.x, slot.y, slot.w, slot.h, layout.radius);
       ctx.fill();
       ctx.setLineDash([18, 14]);
       ctx.lineWidth = index === activeIndex ? 6 : 4;
-      ctx.strokeStyle = layout.film ? "#d8b36a" : theme.edge;
+      ctx.strokeStyle = layout.film ? "#fbead6" : theme.edge;
       ctx.globalAlpha = index === activeIndex ? 1 : 0.7;
       roundedPath(ctx, slot.x + 2, slot.y + 2, slot.w - 4, slot.h - 4, layout.radius);
       ctx.stroke();
@@ -94,7 +94,7 @@ export function drawCollage(ctx, layout, themeId, photos, { scale = 1, showEmpty
       const cx = slot.x + slot.w / 2, cy = slot.y + slot.h / 2, arm = Math.min(slot.w, slot.h) * 0.11;
       ctx.lineCap = "round";
       ctx.lineWidth = Math.max(6, arm * 0.35);
-      ctx.strokeStyle = layout.film ? "#f5efdf" : theme.ink;
+      ctx.strokeStyle = layout.film ? "#f4e2cf" : theme.ink;
       ctx.beginPath();
       ctx.moveTo(cx - arm, cy); ctx.lineTo(cx + arm, cy);
       ctx.moveTo(cx, cy - arm); ctx.lineTo(cx, cy + arm);

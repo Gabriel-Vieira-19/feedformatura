@@ -86,13 +86,13 @@ function startApp(profile) {
         <button class="profile-pill" type="button" data-profile aria-label="Abrir meu perfil">${icons.user.replace("<svg", '<svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"')}<span data-profile-name>${escapeHtml(firstName(profile.display_name))}</span></button></div>
       </header>
       <div data-banner></div>
-      <section data-view="feed" aria-label="Feed da festa"></section>
+      <section data-view="feed" aria-label="Feed da formatura"></section>
       <section data-view="collage" aria-label="Colagens" hidden></section>
       <section data-view="mine" aria-label="Meus cliques" hidden></section>
       <nav class="tabbar" aria-label="Navegação">
         <button class="tab" type="button" data-tab="feed" aria-current="page">${icons.feed}<span>Feed</span></button>
         <button class="tab" type="button" data-tab="collage">${icons.collage}<span>Colagens</span></button>
-        <button class="shutter-open" type="button" data-open-camera aria-label="Abrir a câmera">${escapeHtml(number || "")}${number ? "" : icons.heart}</button>
+        <button class="shutter-open" type="button" data-open-camera aria-label="Abrir a câmera">${icons.cap}</button>
         <button class="tab" type="button" data-tab="mine">${icons.heart}<span>Meus cliques</span><i class="tab-dot" data-like-dot hidden></i></button>
         <button class="tab" type="button" data-tab-profile>${icons.user}<span>Perfil</span></button>
       </nav>

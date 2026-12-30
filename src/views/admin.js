@@ -53,7 +53,7 @@ export function mountAdmin(root) {
 
       <div id="panel" hidden style="display:grid;gap:1.5rem">
         <section class="admin-box">
-          <h2>Resumo da festa</h2>
+          <h2>Resumo da formatura</h2>
           <div id="stats" class="stats"></div>
         </section>
 
@@ -68,7 +68,7 @@ export function mountAdmin(root) {
         </section>
 
         <section class="admin-box">
-          <h2>QR Code da festa</h2>
+          <h2>QR Code da formatura</h2>
           <div class="qr-wrap">
             <canvas id="qr" width="220" height="220"></canvas>
             <button id="qr-download" class="btn btn-ghost btn-small" type="button">Baixar QR Code</button>
@@ -108,11 +108,11 @@ export function mountAdmin(root) {
     try {
       const module = await import("qrcode");
       const toCanvas = module.toCanvas || module.default?.toCanvas;
-      await toCanvas(canvas, `${location.origin}/`, { width: 220, margin: 2, color: { dark: "#071a33", light: "#ffffff" } });
+      await toCanvas(canvas, `${location.origin}/`, { width: 220, margin: 2, color: { dark: "#230209", light: "#ffffff" } });
       root.querySelector("#qr-download").onclick = () => {
         const link = document.createElement("a");
         link.href = canvas.toDataURL("image/png");
-        link.download = "qr-da-festa.png";
+        link.download = "qr-da-formatura.png";
         link.click();
       };
     } catch {

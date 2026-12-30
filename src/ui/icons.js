@@ -4,6 +4,7 @@ const svg = inner => `<svg viewBox="0 0 24 24" aria-hidden="true">${inner}</svg>
 export const icons = {
   feed: svg(`<rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="8" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/><rect x="13" y="13" width="8" height="8" rx="2"/>`),
   user: svg(`<circle cx="12" cy="8" r="3.6"/><path d="M5 20c.8-4 3.2-6 7-6s6.2 2 7 6"/>`),
+  cap: svg(`<path d="M12 4 2 9l10 5 10-5-10-5Z" fill="currentColor"/><path d="M6 11.6V16c0 1.5 2.7 3 6 3s6-1.5 6-3v-4.4l-6 3-6-3Z" fill="currentColor"/><path d="M21 10v6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>`),
   heart: svg(`<path d="M20.8 5.8a5 5 0 0 0-7.1 0L12 7.5l-1.7-1.7a5 5 0 0 0-7.1 7.1L12 21l8.8-8.1a5 5 0 0 0 0-7.1Z"/>`),
   download: svg(`<path d="M12 3v12m0 0 4-4m-4 4-4-4"/><path d="M5 20h14"/>`),
   close: svg(`<path d="M6 6l12 12M18 6 6 18"/>`),
