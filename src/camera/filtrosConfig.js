@@ -29,6 +29,26 @@ export const filtrosConfig = {
     jpegQuality: 0.9,
   },
 
+  // Vídeo de até 1 minuto, com som. Original em boa qualidade e prévia leve (a prévia precisa ficar abaixo de 3,8 MB em 60 s).
+  video: {
+    maxMs: 60_000,
+    fps: 30,
+    maxLongSide: 1280,
+    videoBitsPerSecond: 2_200_000,
+    audioBitsPerSecond: 96_000,
+    previewLongSide: 640,
+    previewVideoBitsPerSecond: 340_000,
+    previewAudioBitsPerSecond: 40_000,
+    mimeTypes: [
+      "video/mp4;codecs=avc1.42E01E,mp4a.40.2",
+      "video/mp4;codecs=avc1,mp4a.40.2",
+      "video/mp4",
+      "video/webm;codecs=vp9,opus",
+      "video/webm;codecs=vp8,opus",
+      "video/webm",
+    ],
+  },
+
   boomerang: {
     fps: 18,
     frames: 60, // ~3,3 s capturados; o vídeo final vai e volta (~6,5 s) antes de repetir

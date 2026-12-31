@@ -11,6 +11,8 @@ export const config = Object.freeze({
   maxDisplayNameLength: 40,
   refreshIntervalMs: 30_000,
   previewMaxBytes: 2 * 1024 * 1024,
+  videoPreviewMaxBytes: Math.floor(3.8 * 1024 * 1024),
+  maxVideoMs: 60_000,
   uploadChunkBytes: 3 * 1024 * 1024,
   downloadChunkBytes: 3 * 1024 * 1024,
 });

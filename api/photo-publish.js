@@ -1,7 +1,7 @@
 import { ensureDriveFolders, getDriveAccessToken, getDriveFile } from "../server/google-drive.js";
 import { handleError, json, methodNotAllowed, readJson } from "../server/http.js";
 import { getAdminSupabase, getUserTurma, requireUser } from "../server/supabase-admin.js";
-import { MAX_BOOMERANG_MS, MAX_PREVIEW_BYTES, MEDIA_BOOMERANG, normalizeMime, parseMediaType, validateUploadMime } from "../server/media-types.js";
+import { MAX_BOOMERANG_MS, MAX_VIDEO_MS, MEDIA_BOOMERANG, MEDIA_VIDEO, maxPreviewBytes, normalizeMime, parseMediaType, validateUploadMime } from "../server/media-types.js";
 
 function isUuid(value) {
   return /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(String(value || ""));
@@ -33,7 +33,9 @@ export default async function handler(req, res) {
     const mediaType = parseMediaType(body.mediaType);
     const durationMs = mediaType === MEDIA_BOOMERANG
       ? Math.min(MAX_BOOMERANG_MS, Math.max(0, Math.round(Number(body.durationMs) || 0))) || null
-      : null;
+      : mediaType === MEDIA_VIDEO
+        ? Math.min(MAX_VIDEO_MS, Math.max(0, Math.round(Number(body.durationMs) || 0))) || null
+        : null;
     if (!isUuid(uploadGroupId) || !originalFileId || !previewFileId) {
       const error = new Error("Dados da publicação inválidos."); error.statusCode = 400; throw error;
     }
@@ -69,7 +71,7 @@ export default async function handler(req, res) {
 
     const originalSize = Number(original.size || 0);
     const previewSize = Number(preview.size || 0);
-    if (!originalSize || !previewSize || previewSize > MAX_PREVIEW_BYTES) {
+    if (!originalSize || !previewSize || previewSize > maxPreviewBytes(mediaType)) {
       const error = new Error("Arquivos de upload inválidos."); error.statusCode = 400; throw error;
     }
     if (

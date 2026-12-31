@@ -3,6 +3,7 @@ import { CameraSession } from "./CameraSession.js";
 import { StageRenderer } from "./StageRenderer.js";
 import { FaceTracker } from "./FaceTracker.js";
 import { boomerangSupported, recordBoomerang } from "./boomerang.js";
+import { startVideoRecording, videoSupported } from "./videoRecorder.js";
 import { OrientationWatcher, rotateCanvas } from "./orientation.js";
 
 /*
@@ -34,6 +35,7 @@ export class CameraStudio {
   get size() { return { width: this.stage.width, height: this.stage.height }; }
   get torchSupported() { return this.session.torchSupported; }
   setTorch(on) { return this.session.setTorch(on); }
+  get supportsVideo() { return videoSupported(filtrosConfig.video); }
   get supportsBoomerang() { return boomerangSupported(filtrosConfig.boomerang); }
 
   async start(facing = this.session.facing) {
@@ -348,6 +350,20 @@ export class CameraStudio {
       turned.toBlob(result => (result ? resolve(result) : reject(new Error("Não foi possível gerar a imagem."))), "image/jpeg", filtrosConfig.render.jpegQuality);
     });
     return { blob, width: turned.width, height: turned.height };
+  }
+
+  /** Começa a gravar um vídeo (com som). Devolve o controle: { stop(), cancel(), elapsedMs, hasAudio }. */
+  async startVideo() {
+    const rotation = this.captureRotation; // o lado vale do começo ao fim da gravação
+    let source = this.canvas;
+    let renderNow = () => this.renderNow();
+    if (rotation) {
+      const turned = document.createElement("canvas");
+      source = turned;
+      renderNow = () => { this.renderNow(); rotateCanvas(this.canvas, rotation, turned); };
+      rotateCanvas(this.canvas, rotation, turned);
+    }
+    return startVideoRecording({ source, renderNow, settings: filtrosConfig.video });
   }
 
   async recordBoomerang(onProgress) {

@@ -1,7 +1,7 @@
 import { fetchDriveMedia, getDriveAccessToken } from "../server/google-drive.js";
 import { json, methodNotAllowed } from "../server/http.js";
 import { getAdminSupabase } from "../server/supabase-admin.js";
-import { MAX_PREVIEW_BYTES } from "../server/media-types.js";
+import { maxPreviewBytes } from "../server/media-types.js";
 
 // Safari só reproduz <video> se o servidor responder a "Range: bytes=...".
 // A prévia tem no máximo 2 MB, então já está inteira em memória e basta fatiar.
@@ -37,14 +37,15 @@ export default async function handler(req, res) {
       .maybeSingle();
     if (error) throw error;
     if (!photo) return json(res, 404, { error: "Publicação não encontrada." });
-    if (Number(photo.preview_size_bytes || 0) > MAX_PREVIEW_BYTES) return json(res, 413, { error: "Prévia inválida." });
+    const limit = maxPreviewBytes(photo.media_type);
+    if (Number(photo.preview_size_bytes || 0) > limit) return json(res, 413, { error: "Prévia inválida." });
 
     const accessToken = await getDriveAccessToken();
     const driveResponse = await fetchDriveMedia(accessToken, photo.preview_drive_id);
     const buffer = Buffer.from(await driveResponse.arrayBuffer());
-    if (buffer.length > MAX_PREVIEW_BYTES * 1.1) return json(res, 413, { error: "Prévia acima do limite seguro." });
+    if (buffer.length > limit * 1.1) return json(res, 413, { error: "Prévia acima do limite seguro." });
 
-    const fallbackType = photo.media_type === "boomerang" ? "video/mp4" : "image/jpeg";
+    const fallbackType = photo.media_type === "boomerang" || photo.media_type === "video" ? "video/mp4" : "image/jpeg";
     const contentType = driveResponse.headers.get("Content-Type") || fallbackType;
     res.setHeader("Content-Type", contentType);
     res.setHeader("Accept-Ranges", "bytes");

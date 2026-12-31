@@ -5,10 +5,10 @@ import { confirmDialog } from "../ui/dialog.js";
 const KEY_STORAGE = "feed_admin_key";
 
 function photoRow(photo) {
-  const kind = photo.media_type === "boomerang" ? "boomerang" : "foto";
+  const kind = photo.media_type === "boomerang" ? "boomerang" : photo.media_type === "video" ? "vídeo" : "foto";
   const thumb = !photo.published
     ? "oculta"
-    : photo.media_type === "boomerang"
+    : photo.media_type === "boomerang" || photo.media_type === "video"
       ? `<video src="/api/media?photo=${encodeURIComponent(photo.id)}" muted playsinline preload="metadata"></video>`
       : `<img src="/api/media?photo=${encodeURIComponent(photo.id)}" alt="" loading="lazy" />`;
   return `

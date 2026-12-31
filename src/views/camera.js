@@ -1,4 +1,5 @@
 import { filtrosConfig, getEnabledEffects } from "../camera/filtrosConfig.js";
+import { config } from "../config.js";
 import { publishCapture } from "../lib/drive.js";
 import { saveDraft } from "../lib/drafts.js";
 import { clearPendingCapture, savePendingCapture } from "../lib/pending-upload.js";
@@ -70,7 +71,9 @@ export async function openCamera({ restore = null, onPublished = () => {}, onSav
 
   let studio = null;
   let closed = false;
-  let mode = "photo"; // "photo" | "boomerang"
+  let mode = "photo"; // "photo" | "boomerang" | "video"
+  let recording = null; // controle da gravação de vídeo em andamento
+  let recTimer = 0;
   let panel = null; // "filters" | "effects" | null (câmera limpa, como no Instagram)
   let busy = false;
   let capture = null; // { blob, mediaType, uploadGroupId, durationMs, width, height }
@@ -88,7 +91,8 @@ export async function openCamera({ restore = null, onPublished = () => {}, onSav
   };
   let flashOn = store.get(FLASH_KEY) === "1";
   let topVisible = true;
-  const flashAvailable = () => Boolean(studio) && (studio.facing === "user" || studio.torchSupported);
+  // Vídeo longo não usa o flash de tela (esconderia os controles por até 1 minuto); só a lanterna da câmera de trás.
+  const flashAvailable = () => Boolean(studio) && (studio.facing === "user" ? mode !== "video" : studio.torchSupported);
   const refreshFlashButton = () => {
     flashButton.hidden = !topVisible || !flashAvailable();
     flashButton.setAttribute("aria-pressed", String(flashOn));
@@ -161,6 +165,7 @@ export async function openCamera({ restore = null, onPublished = () => {}, onSav
   window.addEventListener("orientationchange", onResize);
 
   const onVisibility = () => {
+    if (document.hidden && recording) stopVideo(); // o navegador pausa o desenho em segundo plano: encerra a gravação aqui
     if (!document.hidden && studio?.isOpen) studio.resume();
   };
   document.addEventListener("visibilitychange", onVisibility);
@@ -176,6 +181,9 @@ export async function openCamera({ restore = null, onPublished = () => {}, onSav
     document.removeEventListener("visibilitychange", onVisibility);
     document.removeEventListener("keydown", onKey);
     if (reviewUrl) URL.revokeObjectURL(reviewUrl);
+    clearInterval(recTimer);
+    recording?.cancel();
+    recording = null;
     studio?.dispose();
     root.remove();
     document.documentElement.style.overflow = "";
@@ -198,20 +206,18 @@ export async function openCamera({ restore = null, onPublished = () => {}, onSav
       <div data-panel-body></div>
       <div class="capture-row">
         ${pick || mode !== "photo" ? "<span></span>" : `<label class="rail-btn native-cam" title="Câmera do celular: flash de verdade e foto em alta qualidade, sem filtros e efeitos"><span class="glass">${icons.camera}</span><small>Nativa</small><input type="file" accept="image/*" capture="environment" hidden data-native /></label>`}
-        <button class="shutter" type="button" data-act="shoot" aria-label="${mode === "photo" ? "Tirar foto" : "Gravar boomerang"}"><span>${escapeHtml(shutterLabel())}</span></button>
+        <button class="shutter${recording ? " is-recording" : ""}" type="button" data-act="shoot" aria-label="${shootLabel()}"><span>${recording ? "" : icons.cap.replace("<svg", '<svg width="30" height="30"')}</span></button>
         <span></span>
       </div>
       <div class="mode-switch" role="group" aria-label="Tipo de registro">
         <button type="button" data-mode="photo" aria-pressed="${mode === "photo"}">${pick ? escapeHtml(pick.title || "Foto") : "Foto"}</button>
+        ${pick ? "" : `<button type="button" data-mode="video" aria-pressed="${mode === "video"}" ${studio?.supportsVideo === false ? "disabled title=\"Este navegador não grava vídeo\"" : ""}>Vídeo</button>`}
         ${pick ? "" : `<button type="button" data-mode="boomerang" aria-pressed="${mode === "boomerang"}" ${studio?.supportsBoomerang === false ? "disabled title=\"Este navegador não grava boomerang\"" : ""}>Boomerang</button>`}
       </div>`;
     renderPanelBody();
   }
 
-  function shutterLabel() {
-    const match = /(\d{1,3})\s*$/.exec(document.title);
-    return match ? match[1] : "";
-  }
+  const shootLabel = () => (mode === "photo" ? "Tirar foto" : mode === "video" ? (recording ? "Parar a gravação" : "Gravar vídeo") : "Gravar boomerang");
 
   function renderPanelBody() {
     const body = bottom.querySelector("[data-panel-body]");
@@ -250,6 +256,7 @@ export async function openCamera({ restore = null, onPublished = () => {}, onSav
     if (busy) return;
     const target = event.target.closest("button");
     if (!target) return;
+    if (recording && target.dataset.act !== "shoot") return; // gravando: só o botão grande (parar) responde
 
     if (target.dataset.panel) {
       panel = panel === target.dataset.panel ? null : target.dataset.panel;
@@ -258,16 +265,19 @@ export async function openCamera({ restore = null, onPublished = () => {}, onSav
     } else if (target.dataset.mode) {
       mode = target.dataset.mode;
       bottom.querySelectorAll("[data-mode]").forEach(el => el.setAttribute("aria-pressed", String(el.dataset.mode === mode)));
-      bottom.querySelector('[data-act="shoot"]').setAttribute("aria-label", mode === "photo" ? "Tirar foto" : "Gravar boomerang");
-      showNote(mode === "boomerang" ? "Toque e se mexa por um segundo." : "");
-      if (mode === "boomerang") setTimeout(() => !busy && showNote(""), 2600);
+      bottom.querySelector('[data-act="shoot"]').setAttribute("aria-label", shootLabel());
+      showNote(mode === "boomerang" ? "Toque e se mexa por um segundo." : mode === "video" ? "Vídeo de até 1 minuto, com som." : "");
+      if (mode !== "photo") setTimeout(() => !busy && !recording && showNote(""), 2600);
+      refreshFlashButton();
+      renderControls();
     } else if (target.dataset.preset) {
       studio?.setPreset(target.dataset.preset);
       target.parentElement.querySelectorAll("[data-preset]").forEach(el => el.setAttribute("aria-pressed", String(el === target)));
     } else if (target.dataset.effect) {
       await chooseEffect(target);
     } else if (target.dataset.act === "shoot") {
-      await shoot();
+      if (mode === "video") await toggleVideo();
+      else await shoot();
     }
   };
   bottom.addEventListener("click", onControls);
@@ -356,6 +366,82 @@ export async function openCamera({ restore = null, onPublished = () => {}, onSav
     }
   }
 
+  /* ---------- vídeo (até 1 minuto, com som) ---------- */
+  const clock = ms => `${Math.floor(ms / 60000)}:${String(Math.floor((ms % 60000) / 1000)).padStart(2, "0")}`;
+  const VIDEO_MAX_MS = filtrosConfig.video.maxMs;
+
+  async function toggleVideo() {
+    if (recording) return stopVideo();
+    if (!studio?.isOpen || busy) return undefined;
+    busy = true;
+    const shutter = bottom.querySelector('[data-act="shoot"]');
+    shutter.disabled = true;
+    try {
+      const light = await lightUp("video"); // lanterna da câmera de trás, se ligada
+      studio.freezeLight(false);
+      recording = await studio.startVideo();
+      recording.light = light;
+      if (!recording.hasAudio) toast("Sem microfone: este vídeo vai sem som.", "info", 4000);
+    } catch (error) {
+      console.error(error);
+      recording = null;
+      toast(error.message || "Não foi possível gravar o vídeo.", "error", 5000);
+      busy = false;
+      renderControls();
+      return undefined;
+    }
+    busy = false;
+    setTopButtons(false);
+    rail.hidden = true;
+    renderControls();
+    rail.hidden = true;
+    recBar.style.width = "0";
+    const tick = () => {
+      if (!recording) return;
+      const elapsed = recording.elapsedMs;
+      recBar.style.width = `${Math.min(100, (elapsed / VIDEO_MAX_MS) * 100)}%`;
+      showNote(`● ${clock(elapsed)} / ${clock(VIDEO_MAX_MS)}`);
+      if (elapsed >= VIDEO_MAX_MS - 150) stopVideo();
+    };
+    tick();
+    recTimer = setInterval(tick, 200);
+    return undefined;
+  }
+
+  async function stopVideo() {
+    const current = recording;
+    if (!current) return;
+    clearInterval(recTimer);
+    recording = null;
+    busy = true;
+    showNote("Finalizando o vídeo…");
+    recBar.classList.add("is-busy");
+    try {
+      const result = await current.stop();
+      await current.light?.off();
+      if (!result) throw new Error("Gravação cancelada.");
+      if (result.previewBlob.size > config.videoPreviewMaxBytes || result.blob.size > config.maxPhotoBytes) {
+        throw new Error("O vídeo ficou pesado demais para publicar. Grave um mais curto.");
+      }
+      capture = { blob: result.blob, previewBlob: result.previewBlob, mediaType: "video", uploadGroupId: uuid(), durationMs: result.durationMs, width: result.width, height: result.height };
+      showNote("");
+      recBar.classList.remove("is-busy");
+      recBar.style.width = "0";
+      busy = false;
+      showReview();
+    } catch (error) {
+      console.error(error);
+      await current.light?.off();
+      showNote("");
+      recBar.classList.remove("is-busy");
+      recBar.style.width = "0";
+      toast(error.message || "Não foi possível finalizar o vídeo.", "error", 5000);
+      busy = false;
+      setTopButtons(true);
+      renderControls();
+    }
+  }
+
   /* ---------- revisão e publicação ---------- */
   function showReview() {
     studio?.pause();
@@ -371,11 +457,15 @@ export async function openCamera({ restore = null, onPublished = () => {}, onSav
     const media = capture.mediaType === "boomerang"
       ? `<video data-review src="${reviewUrl}" autoplay muted loop playsinline></video>`
       : `<img data-review src="${reviewUrl}" alt="Prévia do que você registrou" />`;
-    stageEl.insertAdjacentHTML("beforeend", media);
+    const mediaHtml = capture.mediaType === "video"
+      ? `<video data-review src="${reviewUrl}" controls autoplay playsinline></video>`
+      : media;
+    stageEl.insertAdjacentHTML("beforeend", mediaHtml);
     const reviewVideo = stageEl.querySelector("video[data-review]");
     if (reviewVideo) {
-      reviewVideo.muted = true;
-      reviewVideo.play?.().catch(() => {});
+      const isClip = capture.mediaType === "video";
+      reviewVideo.muted = !isClip;
+      reviewVideo.play?.().catch(() => { if (isClip) { reviewVideo.muted = true; reviewVideo.play?.().catch(() => {}); } });
     }
     setTopButtons(false);
     rail.hidden = true;
@@ -388,8 +478,8 @@ export async function openCamera({ restore = null, onPublished = () => {}, onSav
       </div>
       <div class="review-actions">
         <button class="btn btn-primary btn-block" type="button" data-act="publish">${pick ? "Usar esta foto" : "Publicar no feed"}</button>
-        ${pick ? "" : `<button class="btn btn-ghost btn-block" type="button" data-act="draft">Salvar em Meus cliques (sem publicar)</button>`}
-        <button class="btn btn-ghost btn-block" type="button" data-act="retake">${capture.mediaType === "boomerang" ? "Gravar outro" : "Tirar outra"}</button>
+        ${pick || capture.mediaType === "video" ? "" : `<button class="btn btn-ghost btn-block" type="button" data-act="draft">Salvar em Meus cliques (sem publicar)</button>`}
+        <button class="btn btn-ghost btn-block" type="button" data-act="retake">${capture.mediaType === "photo" ? "Tirar outra" : "Gravar outro"}</button>
       </div>`;
     bottom.querySelector('[data-act="draft"]')?.addEventListener("click", saveForLater);
     bottom.querySelector('[data-act="publish"]').addEventListener("click", publish);
@@ -457,7 +547,7 @@ export async function openCamera({ restore = null, onPublished = () => {}, onSav
         bar.style.width = `${Math.max(2, Math.round(progress.value * 100))}%`;
       });
       await clearPendingCapture();
-      toast(capture.mediaType === "boomerang" ? "Boomerang publicado" : "Foto publicada");
+      toast(capture.mediaType === "boomerang" ? "Boomerang publicado" : capture.mediaType === "video" ? "Vídeo publicado" : "Foto publicada");
       busy = false;
       close();
       onPublished(photo);

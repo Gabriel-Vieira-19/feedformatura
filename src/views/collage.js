@@ -198,7 +198,7 @@ export function openCollageEditor(layout, { getUserId = () => null, onPublished 
       const userId = getUserId();
       if (userId) {
         const { photos: mine } = await fetchFeed({ userId, sort: "newest", limit: 48 });
-        for (const photo of mine) if (photo.media_type !== "boomerang") items.push({ label: "Publicada", thumb: photo.preview_url, url: photo.preview_url });
+        for (const photo of mine) if (photo.media_type === "photo") items.push({ label: "Publicada", thumb: photo.preview_url, url: photo.preview_url });
       }
     } catch { /* segue só com os rascunhos */ }
     if (!body.isConnected) { urls.forEach(url => URL.revokeObjectURL(url)); return; }

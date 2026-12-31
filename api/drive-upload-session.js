@@ -3,7 +3,7 @@ import { handleError, json, methodNotAllowed, readJson } from "../server/http.js
 import { getUserTurma, requireUser } from "../server/supabase-admin.js";
 import {
   MAX_ORIGINAL_BYTES,
-  MAX_PREVIEW_BYTES,
+  maxPreviewBytes,
   normalizeMime,
   parseMediaType,
   validateUploadMime,
@@ -35,9 +35,9 @@ export default async function handler(req, res) {
     if (!Number.isInteger(size) || size <= 0) fail(400, "Tamanho de arquivo inválido.");
     if (!["original", "preview"].includes(kind)) fail(400, "Tipo de upload inválido.");
     if (kind === "original" && size > MAX_ORIGINAL_BYTES) fail(413, "O arquivo original ultrapassa 30 MB.");
-    if (kind === "preview" && size > MAX_PREVIEW_BYTES) fail(413, "A prévia ultrapassa 2 MB.");
+    if (kind === "preview" && size > maxPreviewBytes(mediaType)) fail(413, mediaType === "video" ? "A prévia do vídeo ultrapassa 3,8 MB." : "A prévia ultrapassa 2 MB.");
     if (!validateUploadMime({ kind, mediaType, mimeType })) {
-      fail(400, mediaType === "boomerang" ? "O boomerang precisa ser um vídeo MP4 ou WebM." : "Formato de arquivo não aceito.");
+      fail(400, mediaType === "boomerang" || mediaType === "video" ? "O vídeo precisa ser MP4 ou WebM." : "Formato de arquivo não aceito.");
     }
 
     const accessToken = await getDriveAccessToken();

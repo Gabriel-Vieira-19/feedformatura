@@ -308,7 +308,8 @@ export class Stream {
 
   #item(photo) {
     const liked = this.liked.has(photo.id);
-    const isBoomerang = photo.media_type === "boomerang";
+    const isClip = photo.media_type === "video";
+    const isBoomerang = photo.media_type === "boomerang" || isClip;
     // O card acompanha o formato da foto: em pé fica 4:5; deitada, o card "achata" (até 4:3) e o que sobra em cima e embaixo é preenchido com a própria foto borrada.
     const ratio = photo.width > 0 && photo.height > 0 ? photo.width / photo.height : 0.8;
     const cardRatio = Math.min(4 / 3, Math.max(0.8, ratio)).toFixed(4);
@@ -316,7 +317,7 @@ export class Stream {
       ? `<div class="print-fill" aria-hidden="true"></div>`
       : `<img class="print-fill" src="${photo.preview_url}" alt="" aria-hidden="true" loading="lazy" decoding="async" />`;
     const media = fill + (isBoomerang
-      ? `<video src="${photo.preview_url}" muted loop playsinline preload="metadata" aria-label="Boomerang de ${escapeHtml(photo.display_name)}"></video><span class="print-badge" title="Boomerang">${icons.loop.replace("<svg", '<svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"')}</span>`
+      ? `<video src="${photo.preview_url}" muted loop playsinline preload="metadata" aria-label="${isClip ? "Vídeo" : "Boomerang"} de ${escapeHtml(photo.display_name)}"></video>${isClip ? `<button class="sound-btn" type="button" data-sound aria-label="Ligar o som" aria-pressed="false">${icons.soundOff.replace("<svg", '<svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"')}</button>` : `<span class="print-badge" title="Boomerang">${icons.loop.replace("<svg", '<svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"')}</span>`}`
       : `<img src="${photo.preview_url}" alt="Foto de ${escapeHtml(photo.display_name)}" loading="lazy" decoding="async" />`);
     const initial = escapeHtml(String(photo.display_name || "?").trim().charAt(0).toUpperCase());
     const download = this.mode === "mine"
@@ -337,9 +338,29 @@ export class Stream {
       </article>`;
   }
 
+  #toggleSound(button) {
+    const video = button.closest(".print-media")?.querySelector("video");
+    if (!video) return;
+    const turnOn = video.muted;
+    // Só um vídeo fala por vez: silencia os outros.
+    this.list.querySelectorAll(".print-media video").forEach(other => {
+      if (other === video) return;
+      other.muted = true;
+      const otherButton = other.closest(".print-media")?.querySelector("[data-sound]");
+      if (otherButton) { otherButton.setAttribute("aria-pressed", "false"); otherButton.setAttribute("aria-label", "Ligar o som"); otherButton.innerHTML = icons.soundOff.replace("<svg", '<svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"'); }
+    });
+    video.muted = !turnOn;
+    if (turnOn) video.play?.().catch(() => { video.muted = true; });
+    button.setAttribute("aria-pressed", String(turnOn));
+    button.setAttribute("aria-label", turnOn ? "Desligar o som" : "Ligar o som");
+    button.innerHTML = (turnOn ? icons.soundOn : icons.soundOff).replace("<svg", '<svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"');
+  }
+
   #onClick(event) {
     const likeButton = event.target.closest("[data-like]");
     if (likeButton) return this.#toggleLike(likeButton);
+    const soundButton = event.target.closest("[data-sound]");
+    if (soundButton) return this.#toggleSound(soundButton);
     const downloadButton = event.target.closest("[data-download]");
     if (downloadButton) return this.#download(downloadButton);
     return undefined;

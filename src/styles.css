@@ -431,3 +431,10 @@ input[type="range"] { width: 100%; accent-color: var(--color-balada); min-height
 .turma-opt { display: flex; align-items: center; gap: .7rem; min-height: 3rem; padding: 0 1rem; border-radius: 14px; background: var(--color-palco); box-shadow: inset 0 0 0 1px rgba(251,234,214,.28); font-weight: 600; cursor: pointer; }
 .turma-opt input { width: 1.25rem; height: 1.25rem; accent-color: var(--color-balada); }
 .turma-opt:has(input:checked) { box-shadow: inset 0 0 0 2px var(--color-balada); background: rgba(251,234,214,.1); }
+
+/* gravação de vídeo: o botão grande vira um quadrado vermelho (parar) e o rótulo mostra o tempo */
+.shutter.is-recording { border-color: #ff5a5f; }
+.shutter.is-recording span { width: 2.2rem; height: 2.2rem; border-radius: .6rem; background: #ff5a5f; }
+.stage-note { font-variant-numeric: tabular-nums; }
+.print-media > .sound-btn { position: absolute; right: .8rem; bottom: .8rem; z-index: 2; display: grid; place-items: center; width: 2.4rem; height: 2.4rem; border: 0; border-radius: 50%; color: var(--color-flash); background: rgba(35,2,9,.55); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); box-shadow: inset 0 0 0 1px rgba(244,226,207,.25); }
+.is-grid .print-media > .sound-btn { right: .45rem; bottom: .45rem; width: 1.9rem; height: 1.9rem; }

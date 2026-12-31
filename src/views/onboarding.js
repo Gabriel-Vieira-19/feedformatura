@@ -10,7 +10,7 @@ export function renderOnboarding(root, { prefill = "", prefillTurma = "", onSubm
         ${number ? `<div class="numeral" aria-hidden="true">${escapeHtml(number)}</div>` : ""}
         <div class="welcome-brand"><span class="brand-mark" aria-hidden="true"></span><span>${escapeHtml(config.appName)}</span></div>
         <h1 class="display" style="margin-top:.9rem">${escapeHtml(name || config.eventTitle)}${number ? `<span class="sr-only"> ${escapeHtml(number)}</span>` : ""}</h1>
-        <p>${escapeHtml(config.eventSubtitle)}. Tire fotos, boomerangs e monte colagens. Publique no feed e curta o que a galera registrar.</p>
+        <p>${escapeHtml(config.eventSubtitle)}. Tire fotos, grave vídeos e boomerangs e monte colagens. Publique no feed e curta o que a galera registrar.</p>
       </div>
       <form id="welcome-form" novalidate>
         <div class="field">
@@ -25,7 +25,7 @@ export function renderOnboarding(root, { prefill = "", prefillTurma = "", onSubm
         <div class="consent" role="group" aria-label="Antes de entrar">
           <strong>Antes de entrar, saiba que:</strong>
           <ul>
-            <li>As fotos, boomerangs e colagens que você <b>publicar</b> ficam visíveis para as outras pessoas da formatura, com o seu nome.</li>
+            <li>As fotos, vídeos, boomerangs e colagens que você <b>publicar</b> ficam visíveis para as outras pessoas da formatura, com o seu nome.</li>
             <li>A <b>organização da formatura tem acesso a todas as publicações</b>, incluindo os originais.</li>
             <li>Rascunhos ficam só no seu aparelho até você publicar.</li>
           </ul>

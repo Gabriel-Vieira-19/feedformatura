@@ -186,15 +186,15 @@ async function uploadOrReuse(session, blob, onProgress) {
 }
 
 /**
- * Publica uma captura (foto ou boomerang).
- * capture: { blob, mediaType: "photo"|"boomerang", uploadGroupId, durationMs?, width?, height? }
+ * Publica uma captura (foto, boomerang ou vídeo).
+ * capture: { blob, previewBlob? (vídeo), mediaType: "photo"|"boomerang"|"video", uploadGroupId, durationMs?, width?, height? }
  * Repetir a chamada com o mesmo uploadGroupId reaproveita o que já chegou ao Drive.
  */
 export async function publishCapture(capture, onProgress) {
   const { blob, mediaType, uploadGroupId } = capture;
   const mime = baseMime(blob.type);
   const stamp = new Date().toISOString().replace(/[-:T.Z]/g, "").slice(0, 14);
-  const prefix = mediaType === "boomerang" ? "boomerang" : "foto";
+  const prefix = mediaType === "boomerang" ? "boomerang" : mediaType === "video" ? "video" : "foto";
   const originalName = `${prefix}-${stamp}.${extensionFromMime(mime)}`;
 
   let previewBlob;
@@ -202,7 +202,14 @@ export async function publishCapture(capture, onProgress) {
   let width = capture.width || null;
   let height = capture.height || null;
 
-  if (mediaType === "boomerang") {
+  if (mediaType === "video") {
+    // O vídeo grava duas versões na hora: o original (boa qualidade) e uma prévia leve para o feed tocar.
+    if (!capture.previewBlob?.size) throw new Error("A prévia do vídeo não foi gerada. Grave de novo.");
+    if (blob.size > config.maxPhotoBytes) throw new Error("O vídeo ficou pesado demais. Grave um mais curto.");
+    if (capture.previewBlob.size > config.videoPreviewMaxBytes) throw new Error("O vídeo ficou pesado demais para o feed. Grave um mais curto.");
+    previewBlob = capture.previewBlob;
+    previewName = `${prefix}-${stamp}-preview.${extensionFromMime(baseMime(previewBlob.type))}`;
+  } else if (mediaType === "boomerang") {
     // O boomerang já é leve (poucos segundos): a prévia é o mesmo vídeo.
     if (blob.size > config.previewMaxBytes) throw new Error("O boomerang ficou pesado demais. Grave outro.");
     previewBlob = blob;
@@ -275,7 +282,7 @@ export async function downloadOriginal(photo, onProgress) {
   }
 
   const mimeType = baseMime(photo.mime_type || chunks[0]?.type);
-  const prefix = photo.media_type === "boomerang" ? "boomerang" : "foto";
+  const prefix = photo.media_type === "boomerang" ? "boomerang" : photo.media_type === "video" ? "video" : "foto";
   const filename = `${config.eventTitle.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "formatura"}-${prefix}-${photo.id.slice(0, 8)}.${extensionFromMime(mimeType)}`;
   return { blob: new Blob(chunks, { type: mimeType }), filename };
 }
