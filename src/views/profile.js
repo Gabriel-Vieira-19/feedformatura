@@ -1,5 +1,6 @@
 import { config, turmaLabel } from "../config.js";
-import { fetchMyStats, saveProfile } from "../lib/supabase.js";
+import { fetchMyStats, saveAvatar, saveProfile } from "../lib/supabase.js";
+import { AVATAR_COLORS, AVATAR_ICONS, DEFAULT_AVATAR, avatarHtml } from "../ui/avatar.js";
 import { getPrefs, isPushActive, setPref, systemPermission } from "../lib/notify.js";
 import { isIos, isStandalone, pushSupported } from "../lib/push.js";
 import { escapeHtml, normalizeName } from "../lib/utils.js";
@@ -31,7 +32,7 @@ export function openProfile({ profile, onNameChanged = () => {} }) {
       <span style="width:2.9rem"></span>
     </header>
     <div class="profile-body">
-      <div class="avatar-big" data-avatar>${escapeHtml(String(profile.display_name).trim().charAt(0).toUpperCase())}</div>
+      <div class="avatar-big-wrap" data-avatar>${avatarHtml(profile.avatar_icon, profile.avatar_color, "is-big")}</div>
       <div class="stat-row">
         <div class="stat-pill"><b data-stat-posts>–</b><span>publicações</span></div>
         <div class="stat-pill"><b data-stat-likes>–</b><span>curtidas recebidas</span></div>
@@ -39,11 +40,19 @@ export function openProfile({ profile, onNameChanged = () => {} }) {
 
       <form class="panel" data-form novalidate>
         <h2>Seu nome</h2>
-        <p class="panel-note">Aparece nas publicações que você fizer daqui para frente.</p>
+        <p class="panel-note">Aparece nas suas publicações, inclusive nas que você já fez.</p>
         <input class="input" data-name maxlength="${config.maxDisplayNameLength}" autocomplete="given-name" autocapitalize="words" value="${escapeHtml(profile.display_name)}" aria-label="Seu nome" />
         <div class="error-text" data-error role="alert"></div>
         <button class="btn btn-primary" type="submit">Salvar nome</button>
       </form>
+
+      <section class="panel" data-avatar-panel>
+        <h2>Seu ícone</h2>
+        <p class="panel-note">Escolha um símbolo e uma cor. Ele aparece ao lado do seu nome nas publicações.</p>
+        <div class="avatar-grid" data-icons role="radiogroup" aria-label="Símbolo">${AVATAR_ICONS.map(i => `<button type="button" class="avatar-opt" role="radio" data-icon="${i.id}" aria-label="${i.label}">${avatarHtml(i.id, "creme", "is-opt")}</button>`).join("")}</div>
+        <div class="color-row" data-colors role="radiogroup" aria-label="Cor">${AVATAR_COLORS.map(c => `<button type="button" class="color-opt" role="radio" data-color="${c.id}" aria-label="${c.label}" style="background:${c.bg}"></button>`).join("")}</div>
+        <button class="btn btn-primary" type="button" data-save-avatar>Salvar ícone</button>
+      </section>
 
       ${profile.turma ? `<section class="panel"><h2>Sua turma</h2><p class="panel-note">${escapeHtml(turmaLabel(profile.turma))}. A turma é escolhida na entrada e não muda depois.</p></section>` : ""}
 
@@ -126,6 +135,30 @@ export function openProfile({ profile, onNameChanged = () => {} }) {
     updateNote(result);
   };
   root.querySelector("[data-share]")?.addEventListener("click", () => shareApp());
+
+  // Ícone de perfil
+  let pick = { icon: profile.avatar_icon || DEFAULT_AVATAR.icon, color: profile.avatar_color || DEFAULT_AVATAR.color };
+  const paintAvatar = () => {
+    root.querySelector("[data-avatar]").innerHTML = avatarHtml(pick.icon, pick.color, "is-big");
+    root.querySelectorAll("[data-icon]").forEach(b => b.setAttribute("aria-checked", String(b.dataset.icon === pick.icon)));
+    root.querySelectorAll("[data-color]").forEach(b => b.setAttribute("aria-checked", String(b.dataset.color === pick.color)));
+    root.querySelectorAll("[data-icon] .avatar").forEach(el => { const c = AVATAR_COLORS.find(x => x.id === pick.color); el.style.background = c.bg; el.style.color = c.fg; });
+  };
+  paintAvatar();
+  root.querySelector("[data-avatar-panel]").addEventListener("click", event => {
+    const i = event.target.closest("[data-icon]"); if (i) { pick.icon = i.dataset.icon; paintAvatar(); }
+    const c = event.target.closest("[data-color]"); if (c) { pick.color = c.dataset.color; paintAvatar(); }
+  });
+  root.querySelector("[data-save-avatar]").addEventListener("click", async event => {
+    const button = event.currentTarget;
+    button.disabled = true;
+    try {
+      await saveAvatar(profile.id, pick.icon, pick.color);
+      profile.avatar_icon = pick.icon; profile.avatar_color = pick.color;
+      toast("Ícone salvo.");
+    } catch { toast("Não foi possível salvar o ícone agora.", "error"); }
+    button.disabled = false;
+  });
   root.querySelector("#n-likes").addEventListener("change", toggle("likes"));
   root.querySelector("#n-posts").addEventListener("change", toggle("posts"));
 

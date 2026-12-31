@@ -20,7 +20,7 @@ function verifyFile(file, { userId, uploadGroupId, kind, folderId }) {
   );
 }
 
-const PUBLIC_FIELDS = "id,user_id,display_name,original_name,mime_type,size_bytes,width,height,likes_count,created_at,media_type,duration_ms,music_id,music_title,music_artist,music_cover";
+const PUBLIC_FIELDS = "id,user_id,display_name,original_name,mime_type,size_bytes,width,height,likes_count,created_at,media_type,duration_ms,avatar_icon,avatar_color,music_id,music_title,music_artist,music_cover";
 
 export default async function handler(req, res) {
   if (req.method !== "POST") return methodNotAllowed(res, ["POST"]);
@@ -91,7 +91,7 @@ export default async function handler(req, res) {
 
     const { data: profile, error: profileError } = await supabase
       .from("profiles")
-      .select("display_name")
+      .select("display_name,avatar_icon,avatar_color")
       .eq("id", user.id)
       .single();
     if (profileError) throw profileError;
@@ -102,6 +102,8 @@ export default async function handler(req, res) {
     const row = {
       user_id: user.id,
       display_name: profile.display_name,
+      avatar_icon: profile.avatar_icon,
+      avatar_color: profile.avatar_color,
       turma: turma || null,
       upload_group_id: uploadGroupId,
       original_drive_id: original.id,

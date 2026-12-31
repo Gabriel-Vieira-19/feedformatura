@@ -56,6 +56,7 @@ const sections = [
   {
     title: "Perfil e avisos",
     items: [
+      ["Como mudo meu ícone de perfil?", "Toque em Perfil, na barra de baixo. Em Seu ícone, escolha um símbolo (capelo, estrela, coração, câmera e outros) e uma cor, e toque em Salvar ícone. O ícone aparece ao lado do seu nome nas publicações, inclusive nas antigas. O padrão é o capelo em vinho."],
       ["Como troco meu nome?", "Toque no seu nome no topo ou em Perfil, na barra de baixo. Escreva o novo nome e toque em Salvar nome. O novo nome aparece também nas publicações que você já fez."],
       ["Como recebo avisos?", "Em Perfil, ligue Curtidas, para saber quando curtirem uma foto sua, e Novas publicações, para saber quando alguém postar, e permita as notificações. Os avisos aparecem no celular, fora do app, como qualquer notificação, mesmo com o app fechado."],
       ["O que é a bolinha em Meus cliques?", "Quando chegam curtidas novas nas suas publicações, aparece uma bolinha em destaque em Meus cliques. Ela some assim que você abre essa aba (ou toca no aviso do celular). Dentro do app não aparece nenhum outro aviso na tela."],
