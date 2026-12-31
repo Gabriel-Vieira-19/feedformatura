@@ -1,5 +1,6 @@
 import { fetchDriveMedia, getDriveAccessToken } from "../server/google-drive.js";
 import { json, methodNotAllowed } from "../server/http.js";
+import { musicHandler } from "../server/music.js";
 import { getAdminSupabase } from "../server/supabase-admin.js";
 import { maxPreviewBytes } from "../server/media-types.js";
 
@@ -23,6 +24,7 @@ function parseRange(header, total) {
 }
 
 export default async function handler(req, res) {
+  if (req.query?.music) return musicHandler(req, res); // busca de músicas (Deezer); fica aqui por causa do limite de 12 funções
   if (req.method !== "GET" && req.method !== "HEAD") return methodNotAllowed(res, ["GET", "HEAD"]);
   try {
     const photoId = String(req.query?.photo || "");

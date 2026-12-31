@@ -245,6 +245,7 @@ export async function publishCapture(capture, onProgress) {
       originalFileId: original.id,
       previewFileId: preview.id,
       durationMs: capture.durationMs || null,
+      music: capture.music ? { id: capture.music.id, title: capture.music.title, artist: capture.music.artist, cover: capture.music.cover } : null,
       width,
       height,
     }),

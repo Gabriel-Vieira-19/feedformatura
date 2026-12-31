@@ -1,4 +1,5 @@
 import { config } from "../config.js";
+import { onMusicChange, playingMusicId, toggleMusic } from "../lib/music.js";
 import { fetchFeed, setLike } from "../lib/supabase.js";
 import { downloadOriginal, publishCapture } from "../lib/drive.js";
 import { deleteDraft, listDrafts } from "../lib/drafts.js";
@@ -86,6 +87,7 @@ export class Stream {
       this.sort = event.target.value;
       this.load(true);
     });
+    onMusicChange(id => this.list.querySelectorAll("[data-music]").forEach(b => b.setAttribute("aria-pressed", String(Number(b.dataset.music) === id))));
     this.moreButton = root.querySelector("[data-load-more]");
     this.moreButton.addEventListener("click", () => { this.stalled = false; this.load(false); });
 
@@ -237,7 +239,7 @@ export class Stream {
     row.querySelectorAll("button").forEach(item => { item.disabled = true; });
     button.textContent = "0%";
     try {
-      const photo = await publishCapture({ blob: draft.blob, previewBlob: draft.previewBlob || undefined, mediaType: draft.kind === "boomerang" ? "boomerang" : draft.kind === "video" ? "video" : "photo", uploadGroupId: uuid(), width: draft.width, height: draft.height, durationMs: draft.durationMs }, progress => {
+      const photo = await publishCapture({ blob: draft.blob, previewBlob: draft.previewBlob || undefined, music: draft.music || null, mediaType: draft.kind === "boomerang" ? "boomerang" : draft.kind === "video" ? "video" : "photo", uploadGroupId: uuid(), width: draft.width, height: draft.height, durationMs: draft.durationMs }, progress => {
         button.textContent = `${Math.round(progress.value * 100)}%`;
       });
       await deleteDraft(draft.id);
@@ -323,9 +325,13 @@ export class Stream {
     const download = this.mode === "mine"
       ? `<button class="icon-btn" type="button" data-download="${photo.id}" aria-label="Baixar o original">${icons.download.replace("<svg", '<svg fill="none" stroke="currentColor" stroke-width="1.9"')}</button>`
       : "";
+    const musicChip = photo.music_id
+      ? `<button class="music-chip" type="button" data-music="${photo.music_id}" aria-pressed="${playingMusicId() === photo.music_id}" aria-label="Tocar a música ${escapeHtml(photo.music_title || "")}">${photo.music_cover ? `<img src="${escapeHtml(photo.music_cover)}" alt="" loading="lazy" />` : ""}<span class="music-meta"><strong>♪ ${escapeHtml(photo.music_title || "Música")}</strong><small>${escapeHtml(photo.music_artist || "")}</small></span></button>`
+      : "";
     return `
       <article class="print" data-id="${photo.id}">
         <div class="print-media" style="aspect-ratio:${cardRatio}">${media}</div>
+        ${musicChip}
         <div class="print-caption">
           <div class="author"><span class="author-dot">${initial}</span><span class="author-text"><strong>${escapeHtml(photo.display_name)}</strong><small>${formatRelativeTime(photo.created_at)}</small></span></div>
         </div>
@@ -359,6 +365,12 @@ export class Stream {
   #onClick(event) {
     const likeButton = event.target.closest("[data-like]");
     if (likeButton) return this.#toggleLike(likeButton);
+    const musicButton = event.target.closest("[data-music]");
+    if (musicButton) {
+      // música e som do vídeo não tocam juntos
+      this.list.querySelectorAll(".print-media video").forEach(v => { v.muted = true; });
+      return toggleMusic(Number(musicButton.dataset.music)).catch(error => toast(error.message || "Não foi possível tocar a música.", "error"));
+    }
     const soundButton = event.target.closest("[data-sound]");
     if (soundButton) return this.#toggleSound(soundButton);
     const downloadButton = event.target.closest("[data-download]");

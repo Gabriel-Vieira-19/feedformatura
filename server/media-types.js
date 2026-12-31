@@ -12,8 +12,8 @@ export const MAX_ORIGINAL_BYTES = 30 * 1024 * 1024;
 export const MAX_PREVIEW_BYTES = 2 * 1024 * 1024;
 export const MAX_BOOMERANG_MS = 15_000;
 
-// Vídeo gravado na câmera: até 1 minuto. A prévia leve (que o feed toca) fica abaixo do limite de 4,5 MB de resposta da Vercel.
-export const MAX_VIDEO_MS = 61_000;
+// Vídeo gravado na câmera: até 30 segundos. A prévia leve (que o feed toca) fica abaixo do limite de 4,5 MB de resposta da Vercel.
+export const MAX_VIDEO_MS = 31_000;
 export const MAX_VIDEO_PREVIEW_BYTES = Math.floor(3.8 * 1024 * 1024);
 
 export function maxPreviewBytes(mediaType) {

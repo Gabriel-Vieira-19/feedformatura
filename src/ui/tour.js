@@ -16,7 +16,7 @@ const write = key => { try { localStorage.setItem(key, "1"); } catch { /* sem ar
 const steps = [
   { title: "Bem-vindo à formatura!", text: "Em poucos passos você aprende a tirar fotos, montar colagens e curtir o que a galera posta.", target: null },
   { title: "Feed", text: "Aqui aparece tudo o que as pessoas publicaram. Toque no coração para curtir.", target: '[data-tab="feed"]' },
-  { title: "Câmera", text: "Toque neste botão com o capelo para tirar fotos, gravar vídeos de até 1 minuto e boomerangs, com filtros. Com pouca luz, ligue o flash (raio) ou use o botão Nativa, que abre a câmera do celular. Pode tirar com o celular deitado também.", target: "[data-open-camera]" },
+  { title: "Câmera", text: "Toque neste botão com o capelo para tirar fotos, gravar vídeos de até 30 segundos e boomerangs, com filtros. Nas fotos e boomerangs você ainda pode adicionar uma música. Com pouca luz, ligue o flash (raio) ou use o botão Nativa, que abre a câmera do celular. Pode tirar com o celular deitado também.", target: "[data-open-camera]" },
   { title: "Colagens", text: "Monte uma colagem com várias fotos. Você tira na hora ou usa fotos que já tirou aqui no app.", target: '[data-tab="collage"]' },
   { title: "Meus cliques", text: "Suas publicações e seus rascunhos ficam aqui. Dá para guardar uma foto sem publicar e postar depois.", target: '[data-tab="mine"]' },
   { title: "Perfil", text: "Troque seu nome, veja suas curtidas e escolha quais avisos quer receber.", target: "[data-tab-profile]" },

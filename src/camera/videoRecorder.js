@@ -1,5 +1,5 @@
 /*
-  Vídeo de até 1 minuto, com som.
+  Vídeo de até 30 segundos, com som.
   Grava DUAS versões ao mesmo tempo, a partir do mesmo desenho do palco:
     - original: boa qualidade (vai para o Drive da organização);
     - prévia: leve, para o feed tocar sem pesar (cabe no limite de resposta do servidor).

@@ -1,7 +1,7 @@
 import { getTheme } from "./layouts.js";
 import { config } from "../config.js";
 
-const FOOTER_TITLE = config.eventTitle;
+const FOOTER_TITLE = "Formatura";
 const FOOTER_SUB = String(config.eventSubtitle || "").toUpperCase();
 
 /*
@@ -79,12 +79,14 @@ function drawFooter(ctx, layout, theme) {
   ctx.textAlign = "center";
   ctx.textBaseline = "alphabetic";
   ctx.fillStyle = theme.ink;
+  const maxW = layout.w - 160; // margem para nada sair cortado, nem nas colagens estreitas
   ctx.font = 'italic 700 52px "Fraunces", "Iowan Old Style", Georgia, serif';
-  ctx.fillText(FOOTER_TITLE, cx, top + 136);
+  ctx.fillText(FOOTER_TITLE, cx, top + 128, maxW);
   ctx.globalAlpha = 0.8;
-  ctx.font = '600 24px "Hanken Grotesk", system-ui, sans-serif';
-  if ("letterSpacing" in ctx) ctx.letterSpacing = "6px";
-  ctx.fillText(FOOTER_SUB, cx + 3, top + 170);
+  ctx.font = '600 22px "Hanken Grotesk", system-ui, sans-serif';
+  if ("letterSpacing" in ctx) ctx.letterSpacing = "4px";
+  ctx.fillText(FOOTER_SUB, cx + 2, top + 164, maxW);
+  if ("letterSpacing" in ctx) ctx.letterSpacing = "0px";
   ctx.restore();
 }
 

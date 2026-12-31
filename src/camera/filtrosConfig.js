@@ -29,15 +29,15 @@ export const filtrosConfig = {
     jpegQuality: 0.9,
   },
 
-  // Vídeo de até 1 minuto, com som. Original em boa qualidade e prévia leve (a prévia precisa ficar abaixo de 3,8 MB em 60 s).
+  // Vídeo de até 30 segundos, com som. Original em boa qualidade e prévia leve (abaixo de 3,8 MB em 30 s).
   video: {
-    maxMs: 60_000,
+    maxMs: 30_000,
     fps: 30,
     maxLongSide: 1280,
-    videoBitsPerSecond: 2_200_000,
+    videoBitsPerSecond: 3_000_000,
     audioBitsPerSecond: 96_000,
-    previewLongSide: 640,
-    previewVideoBitsPerSecond: 340_000,
+    previewLongSide: 720,
+    previewVideoBitsPerSecond: 700_000,
     previewAudioBitsPerSecond: 40_000,
     mimeTypes: [
       "video/mp4;codecs=avc1.42E01E,mp4a.40.2",

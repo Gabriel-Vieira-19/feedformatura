@@ -210,8 +210,8 @@ export class CameraStudio {
     let targetExposure = Math.min(1 + dark * 1.5, ceiling);
     // Com o flash da tela ligado a luz já vem da tela: o ganho digital quase não entra.
     // Com o flash da tela a cena é refeita para ficar clara como no flash nativo: ganho forte e teto bem mais alto.
-    if (this.lightBoost) targetExposure = Math.max(targetExposure, Math.min(2.4, 0.97 / Math.max(this.highSmooth, 0.04)));
-    const targetGamma = 1 + ((targetExposure - 1) / 1.5) * (this.lightBoost ? 0.7 : 0.5);
+    if (this.lightBoost) targetExposure = Math.min(targetExposure, 1.2);
+    const targetGamma = 1 + ((targetExposure - 1) / 1.5) * 0.5;
 
     // Faixa morta: mudanças pequenas são ignoradas (é o que evita a oscilação).
     if (Math.abs(targetExposure - this.exposure) > 0.07 || (targetExposure === 1 && this.exposure !== 1)) {
@@ -242,7 +242,7 @@ export class CameraStudio {
   setLightBoost(on) {
     this.lightBoost = Boolean(on);
     // exposição do sensor no máximo enquanto a tela acende (onde o aparelho deixa); ao apagar volta ao estado normal
-    if (on) this.session.brightenSensor(true, 1);
+    if (on) this.session.brightenSensor(true, 0.5);
     else this.session.brightenSensor(Boolean(this.sensorBoost));
   }
 

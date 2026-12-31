@@ -1,4 +1,6 @@
 import { filtrosConfig, getEnabledEffects } from "../camera/filtrosConfig.js";
+import { openMusicPicker } from "../ui/musicPicker.js";
+import { stopMusic } from "../lib/music.js";
 import { config } from "../config.js";
 import { publishCapture } from "../lib/drive.js";
 import { saveDraft } from "../lib/drafts.js";
@@ -28,6 +30,7 @@ function chip({ id, label, group, thumb, swatch, pressed }) {
   Ao confirmar, chama onPick({ blob, width, height }) e fecha. Só entra imagem tirada aqui dentro.
 */
 export async function openCamera({ restore = null, onPublished = () => {}, onSaved = () => {}, pick = null } = {}) {
+  stopMusic();
   const effects = getEnabledEffects();
 
   const root = document.createElement("div");
@@ -91,7 +94,7 @@ export async function openCamera({ restore = null, onPublished = () => {}, onSav
   };
   let flashOn = store.get(FLASH_KEY) === "1";
   let topVisible = true;
-  // Vídeo longo não usa o flash de tela (esconderia os controles por até 1 minuto); só a lanterna da câmera de trás.
+  // Vídeo longo não usa o flash de tela (esconderia os controles por até 30 segundos); só a lanterna da câmera de trás.
   const flashAvailable = () => Boolean(studio) && (studio.facing === "user" ? mode !== "video" : studio.torchSupported);
   const refreshFlashButton = () => {
     flashButton.hidden = !topVisible || !flashAvailable();
@@ -267,7 +270,7 @@ export async function openCamera({ restore = null, onPublished = () => {}, onSav
       mode = target.dataset.mode;
       bottom.querySelectorAll("[data-mode]").forEach(el => el.setAttribute("aria-pressed", String(el.dataset.mode === mode)));
       bottom.querySelector('[data-act="shoot"]').setAttribute("aria-label", shootLabel());
-      showNote(mode === "boomerang" ? "Toque e se mexa por um segundo." : mode === "video" ? "Vídeo de até 1 minuto, com som." : "");
+      showNote(mode === "boomerang" ? "Toque e se mexa por um segundo." : mode === "video" ? "Vídeo de até 30 segundos, com som." : "");
       if (mode !== "photo") setTimeout(() => !busy && !recording && showNote(""), 2600);
       refreshFlashButton();
       renderControls();
@@ -312,11 +315,6 @@ export async function openCamera({ restore = null, onPublished = () => {}, onSav
 
   async function shoot() {
     if (!studio?.isOpen || busy) return;
-    // Câmera da frente com flash ligado: abre a câmera do próprio celular, que usa o flash de tela nativo (bem mais forte que o do navegador).
-    if (mode === "photo" && !pick && flashOn && studio.facing === "user") {
-      const input = bottom.querySelector("[data-native]");
-      if (input) { input.setAttribute("capture", "user"); input.click(); return; }
-    }
     busy = true;
     const shutter = bottom.querySelector('[data-act="shoot"]');
     shutter.disabled = true;
@@ -372,7 +370,7 @@ export async function openCamera({ restore = null, onPublished = () => {}, onSav
     }
   }
 
-  /* ---------- vídeo (até 1 minuto, com som) ---------- */
+  /* ---------- vídeo (até 30 segundos, com som) ---------- */
   const clock = ms => `${Math.floor(ms / 60000)}:${String(Math.floor((ms % 60000) / 1000)).padStart(2, "0")}`;
   const VIDEO_MAX_MS = filtrosConfig.video.maxMs;
 
@@ -482,14 +480,27 @@ export async function openCamera({ restore = null, onPublished = () => {}, onSav
         <div class="progress"><div data-bar></div></div>
         <p data-hint>Não feche esta tela. Se a internet cair, a próxima tentativa continua de onde parou.</p>
       </div>
+      ${pick || capture.mediaType === "video" ? "" : `<div data-music-slot></div>`}
       <div class="review-actions">
         <button class="btn btn-primary btn-block" type="button" data-act="publish">${pick ? "Usar esta foto" : "Publicar no feed"}</button>
         ${pick ? "" : `<button class="btn btn-ghost btn-block" type="button" data-act="draft">Salvar em Meus cliques (sem publicar)</button>`}
         <button class="btn btn-ghost btn-block" type="button" data-act="retake">${capture.mediaType === "photo" ? "Tirar outra" : "Gravar outro"}</button>
       </div>`;
+    renderMusicSlot();
     bottom.querySelector('[data-act="draft"]')?.addEventListener("click", saveForLater);
     bottom.querySelector('[data-act="publish"]').addEventListener("click", publish);
     bottom.querySelector('[data-act="retake"]').addEventListener("click", retake);
+  }
+
+  function renderMusicSlot() {
+    const slot = bottom.querySelector("[data-music-slot]");
+    if (!slot || !capture) return;
+    const music = capture.music;
+    slot.innerHTML = music
+      ? `<div class="music-chip"><img src="${escapeHtml(music.cover)}" alt="" /><span class="music-meta"><strong>${escapeHtml(music.title)}</strong><small>${escapeHtml(music.artist)}</small></span><button class="music-remove" type="button" data-music-remove aria-label="Tirar a música">✕</button></div>`
+      : `<button class="btn btn-ghost btn-block" type="button" data-music-add>♪ Adicionar música</button>`;
+    slot.querySelector("[data-music-add]")?.addEventListener("click", () => openMusicPicker(root, { onPick: track => { capture.music = track; renderMusicSlot(); } }));
+    slot.querySelector("[data-music-remove]")?.addEventListener("click", () => { capture.music = null; renderMusicSlot(); });
   }
 
   async function retake() {
@@ -513,7 +524,7 @@ export async function openCamera({ restore = null, onPublished = () => {}, onSav
 
   async function saveForLater() {
     if (busy || !capture) return;
-    const draft = await saveDraft(capture.blob, { kind: capture.mediaType === "boomerang" ? "boomerang" : capture.mediaType === "video" ? "video" : "foto", previewBlob: capture.previewBlob || null, width: capture.width, height: capture.height, durationMs: capture.durationMs });
+    const draft = await saveDraft(capture.blob, { kind: capture.mediaType === "boomerang" ? "boomerang" : capture.mediaType === "video" ? "video" : "foto", previewBlob: capture.previewBlob || null, music: capture.music || null, width: capture.width, height: capture.height, durationMs: capture.durationMs });
     if (!draft) return toast("Não foi possível guardar neste aparelho. Publique agora ou tire outra.", "error", 5000);
     await clearPendingCapture();
     toast(capture.mediaType === "boomerang" ? "Boomerang guardado em Meus cliques. Publique quando quiser." : capture.mediaType === "video" ? "Vídeo guardado em Meus cliques. Publique quando quiser." : "Guardada em Meus cliques. Publique quando quiser.");
@@ -613,7 +624,7 @@ export async function openCamera({ restore = null, onPublished = () => {}, onSav
     if (flashOn && !store.get(FLASH_HINT_KEY)) {
       store.set(FLASH_HINT_KEY, "1");
       showNote(studio?.facing === "user"
-        ? "Flash ligado: ao tirar, abre a câmera do celular com o flash nativo (a foto sai sem filtros)."
+        ? "Flash ligado: a tela fica toda branca na hora da foto. Com o brilho do celular no máximo, o rosto fica bem iluminado."
         : "Flash ligado: a lanterna acende na hora da foto.");
       setTimeout(() => !busy && showNote(""), 2600);
     }
