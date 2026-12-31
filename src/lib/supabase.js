@@ -44,8 +44,8 @@ export async function saveProfile(userId, displayName, turma) {
   if (error) throw error;
 }
 
-export async function saveAvatar(userId, icon, color) {
-  const { error } = await getSupabase().from("profiles").update({ avatar_icon: icon, avatar_color: color, updated_at: new Date().toISOString() }).eq("id", userId);
+export async function saveAvatar(userId, a) {
+  const { error } = await getSupabase().from("profiles").update({ avatar_layout: a.layout, avatar_chars: a.chars, avatar_font: a.font, avatar_icon: a.icon, avatar_fg: a.fg, avatar_color: a.bg, updated_at: new Date().toISOString() }).eq("id", userId);
   if (error) throw error;
 }
 
@@ -54,7 +54,7 @@ export async function getOwnProfile() {
   const { data: sessionData } = await supabase.auth.getSession();
   const userId = sessionData.session?.user?.id;
   if (!userId) return null;
-  const { data, error } = await supabase.from("profiles").select("id, display_name, turma, avatar_icon, avatar_color").eq("id", userId).maybeSingle();
+  const { data, error } = await supabase.from("profiles").select("id, display_name, turma, avatar_icon, avatar_color, avatar_layout, avatar_chars, avatar_font, avatar_fg").eq("id", userId).maybeSingle();
   if (error) throw error;
   return data;
 }
@@ -93,7 +93,7 @@ export async function fetchFeed({ offset = 0, limit = config.feedPageSize, userI
   const supabase = getSupabase();
   let query = supabase
     .from("photos")
-    .select("id,user_id,display_name,original_name,mime_type,size_bytes,width,height,likes_count,created_at,media_type,duration_ms,avatar_icon,avatar_color,music_id,music_title,music_artist,music_cover")
+    .select("id,user_id,display_name,original_name,mime_type,size_bytes,width,height,likes_count,created_at,media_type,duration_ms,avatar_icon,avatar_color,avatar_layout,avatar_chars,avatar_font,avatar_fg,music_id,music_title,music_artist,music_cover")
     .eq("published", true);
 
   if (userId) query = query.eq("user_id", userId);

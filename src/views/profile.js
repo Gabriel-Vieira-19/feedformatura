@@ -1,6 +1,6 @@
 import { config, turmaLabel } from "../config.js";
 import { fetchMyStats, saveAvatar, saveProfile } from "../lib/supabase.js";
-import { AVATAR_COLORS, AVATAR_ICONS, DEFAULT_AVATAR, avatarHtml } from "../ui/avatar.js";
+import { AVATAR_BGS, AVATAR_FGS, AVATAR_FONTS, AVATAR_HATS, AVATAR_SYMBOLS, DEFAULT_AVATAR, MIN_CONTRAST, avatarContrast, avatarFromRow, avatarHtml, bestForeground } from "../ui/avatar.js";
 import { getPrefs, isPushActive, setPref, systemPermission } from "../lib/notify.js";
 import { isIos, isStandalone, pushSupported } from "../lib/push.js";
 import { escapeHtml, normalizeName } from "../lib/utils.js";
@@ -32,7 +32,7 @@ export function openProfile({ profile, onNameChanged = () => {} }) {
       <span style="width:2.9rem"></span>
     </header>
     <div class="profile-body">
-      <div class="avatar-big-wrap" data-avatar>${avatarHtml(profile.avatar_icon, profile.avatar_color, "is-big")}</div>
+      <div class="avatar-big-wrap" data-avatar></div>
       <div class="stat-row">
         <div class="stat-pill"><b data-stat-posts>–</b><span>publicações</span></div>
         <div class="stat-pill"><b data-stat-likes>–</b><span>curtidas recebidas</span></div>
@@ -48,9 +48,22 @@ export function openProfile({ profile, onNameChanged = () => {} }) {
 
       <section class="panel" data-avatar-panel>
         <h2>Seu ícone</h2>
-        <p class="panel-note">Escolha um símbolo e uma cor. Ele aparece ao lado do seu nome nas publicações.</p>
-        <div class="avatar-grid" data-icons role="radiogroup" aria-label="Símbolo">${AVATAR_ICONS.map(i => `<button type="button" class="avatar-opt" role="radio" data-icon="${i.id}" aria-label="${i.label}">${avatarHtml(i.id, "creme", "is-opt")}</button>`).join("")}</div>
-        <div class="color-row" data-colors role="radiogroup" aria-label="Cor">${AVATAR_COLORS.map(c => `<button type="button" class="color-opt" role="radio" data-color="${c.id}" aria-label="${c.label}" style="background:${c.bg}"></button>`).join("")}</div>
+        <p class="panel-note">Monte do seu jeito. Ele aparece ao lado do seu nome nas publicações.</p>
+        <div class="seg" data-seg="layout" role="radiogroup" aria-label="Estilo">
+          <button type="button" role="radio" data-v="text">Letra</button>
+          <button type="button" role="radio" data-v="hat">Letra com chapéu</button>
+          <button type="button" role="radio" data-v="symbol">Símbolo</button>
+        </div>
+        <div data-grp="chars"><h3 class="mini-title">Quantas letras</h3>
+          <div class="seg" data-seg="chars" role="radiogroup" aria-label="Quantas letras"><button type="button" role="radio" data-v="1">Só a inicial</button><button type="button" role="radio" data-v="2">Duas iniciais</button></div>
+        </div>
+        <div data-grp="hat"><h3 class="mini-title">Chapéu</h3><div class="dot-row" data-opts="hat" role="radiogroup" aria-label="Chapéu"></div></div>
+        <div data-grp="symbol"><h3 class="mini-title">Símbolo</h3><div class="dot-row" data-opts="symbol" role="radiogroup" aria-label="Símbolo"></div></div>
+        <div data-grp="font"><h3 class="mini-title">Fonte da letra</h3><div class="font-row" data-opts="font" role="radiogroup" aria-label="Fonte"></div></div>
+        <h3 class="mini-title">Cor do desenho</h3>
+        <div class="dot-row" data-opts="fg" role="radiogroup" aria-label="Cor do desenho"></div>
+        <h3 class="mini-title">Cor do fundo</h3>
+        <div class="dot-row" data-opts="bg" role="radiogroup" aria-label="Cor do fundo"></div>
         <button class="btn btn-primary" type="button" data-save-avatar>Salvar ícone</button>
       </section>
 
@@ -137,24 +150,48 @@ export function openProfile({ profile, onNameChanged = () => {} }) {
   root.querySelector("[data-share]")?.addEventListener("click", () => shareApp());
 
   // Ícone de perfil
-  let pick = { icon: profile.avatar_icon || DEFAULT_AVATAR.icon, color: profile.avatar_color || DEFAULT_AVATAR.color };
+  let pick = { ...DEFAULT_AVATAR, ...avatarFromRow(profile) };
+  Object.keys(pick).forEach(k => { if (pick[k] == null) pick[k] = DEFAULT_AVATAR[k]; });
+  const panel = root.querySelector("[data-avatar-panel]");
+  const dot = (attr, id, label, style, checked, disabled = false) => `<button type="button" class="dot-opt" role="radio" ${attr}="${id}" aria-label="${label}" aria-checked="${checked}" ${disabled ? 'aria-disabled="true" disabled' : ""}><i style="${style}"></i></button>`;
   const paintAvatar = () => {
-    root.querySelector("[data-avatar]").innerHTML = avatarHtml(pick.icon, pick.color, "is-big");
-    root.querySelectorAll("[data-icon]").forEach(b => b.setAttribute("aria-checked", String(b.dataset.icon === pick.icon)));
-    root.querySelectorAll("[data-color]").forEach(b => b.setAttribute("aria-checked", String(b.dataset.color === pick.color)));
-    root.querySelectorAll("[data-icon] .avatar").forEach(el => { const c = AVATAR_COLORS.find(x => x.id === pick.color); el.style.background = c.bg; el.style.color = c.fg; });
+    root.querySelector("[data-avatar]").innerHTML = avatarHtml(pick, profile.display_name, "is-big");
+    panel.querySelectorAll("[data-seg] button").forEach(b => b.setAttribute("aria-checked", String(String(pick[b.parentElement.dataset.seg]) === b.dataset.v)));
+    panel.querySelector('[data-grp="chars"]').hidden = pick.layout === "symbol";
+    panel.querySelector('[data-grp="font"]').hidden = pick.layout === "symbol";
+    panel.querySelector('[data-grp="hat"]').hidden = pick.layout !== "hat";
+    panel.querySelector('[data-grp="symbol"]').hidden = pick.layout !== "symbol";
+    const mini = (kind, list, current) => list.map(o => `<button type="button" class="dot-opt" role="radio" data-${kind}="${o.id}" aria-label="${o.label}" aria-checked="${o.id === current}"><span class="dot-art">${avatarHtml({ layout: kind === "hat" ? "hat" : "symbol", icon: o.id, bg: pick.bg, fg: pick.fg, chars: 1 }, "A", "is-opt")}</span></button>`).join("");
+    panel.querySelector('[data-opts="hat"]').innerHTML = mini("hat", AVATAR_HATS, pick.icon);
+    panel.querySelector('[data-opts="symbol"]').innerHTML = mini("symbol", AVATAR_SYMBOLS, pick.icon);
+    panel.querySelector('[data-opts="font"]').innerHTML = AVATAR_FONTS.map(f => `<button type="button" class="font-opt" role="radio" data-font="${f.id}" aria-label="${f.label}" aria-checked="${f.id === pick.font}"><span class="dot-art">${avatarHtml({ layout: "text", font: f.id, bg: pick.bg, fg: pick.fg, chars: 1 }, profile.display_name, "is-opt")}</span><small>${f.label}</small></button>`).join("");
+    panel.querySelector('[data-opts="fg"]').innerHTML = AVATAR_FGS.map(c => dot("data-fg", c.id, c.label, `background:${c.hex}`, c.id === pick.fg, avatarContrast(c.id, pick.bg) < MIN_CONTRAST)).join("");
+    panel.querySelector('[data-opts="bg"]').innerHTML = AVATAR_BGS.map(c => dot("data-bg", c.id, c.label, `background:${c.hex}`, c.id === pick.bg)).join("");
   };
+  const fixIcon = () => {
+    const list = pick.layout === "hat" ? AVATAR_HATS : AVATAR_SYMBOLS;
+    if (!list.some(o => o.id === pick.icon)) pick.icon = list[0].id;
+  };
+  fixIcon();
   paintAvatar();
-  root.querySelector("[data-avatar-panel]").addEventListener("click", event => {
-    const i = event.target.closest("[data-icon]"); if (i) { pick.icon = i.dataset.icon; paintAvatar(); }
-    const c = event.target.closest("[data-color]"); if (c) { pick.color = c.dataset.color; paintAvatar(); }
+  panel.addEventListener("click", event => {
+    const t = event.target.closest("button"); if (!t || t.disabled || t.dataset.saveAvatar !== undefined) return;
+    const seg = t.closest("[data-seg]");
+    if (seg) { pick[seg.dataset.seg] = seg.dataset.seg === "chars" ? Number(t.dataset.v) : t.dataset.v; if (seg.dataset.seg === "layout") fixIcon(); }
+    else if (t.dataset.hat) pick.icon = t.dataset.hat;
+    else if (t.dataset.symbol) pick.icon = t.dataset.symbol;
+    else if (t.dataset.font) pick.font = t.dataset.font;
+    else if (t.dataset.fg) pick.fg = t.dataset.fg;
+    else if (t.dataset.bg) { pick.bg = t.dataset.bg; if (avatarContrast(pick.fg, pick.bg) < MIN_CONTRAST) pick.fg = bestForeground(pick.bg); }
+    else return;
+    paintAvatar();
   });
   root.querySelector("[data-save-avatar]").addEventListener("click", async event => {
     const button = event.currentTarget;
     button.disabled = true;
     try {
-      await saveAvatar(profile.id, pick.icon, pick.color);
-      profile.avatar_icon = pick.icon; profile.avatar_color = pick.color;
+      await saveAvatar(profile.id, pick);
+      Object.assign(profile, { avatar_layout: pick.layout, avatar_chars: pick.chars, avatar_font: pick.font, avatar_icon: pick.icon, avatar_fg: pick.fg, avatar_color: pick.bg });
       toast("Ícone salvo.");
     } catch { toast("Não foi possível salvar o ícone agora.", "error"); }
     button.disabled = false;

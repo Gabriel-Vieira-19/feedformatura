@@ -1,5 +1,5 @@
 import { config } from "../config.js";
-import { avatarHtml } from "../ui/avatar.js";
+import { avatarFromRow, avatarHtml } from "../ui/avatar.js";
 import { onMusicChange, playingMusicId, toggleMusic } from "../lib/music.js";
 import { fetchFeed, setLike } from "../lib/supabase.js";
 import { downloadOriginal, publishCapture } from "../lib/drive.js";
@@ -333,7 +333,7 @@ export class Stream {
         <div class="print-media" style="aspect-ratio:${cardRatio}">${media}</div>
         ${musicChip}
         <div class="print-caption">
-          <div class="author">${avatarHtml(photo.avatar_icon, photo.avatar_color, "is-post")}<span class="author-text"><strong>${escapeHtml(photo.display_name)}</strong><small>${formatRelativeTime(photo.created_at)}</small></span></div>
+          <div class="author">${avatarHtml(avatarFromRow(photo), photo.display_name, "is-post")}<span class="author-text"><strong>${escapeHtml(photo.display_name)}</strong><small>${formatRelativeTime(photo.created_at)}</small></span></div>
         </div>
         <div class="print-actions">
             ${download}
