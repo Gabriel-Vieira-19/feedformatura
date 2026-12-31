@@ -251,6 +251,7 @@ export async function openCamera({ restore = null, onPublished = () => {}, onSav
     showReview();
   }
   bottom.addEventListener("change", event => { if (event.target.matches?.("[data-native]")) onNativePhoto(event); });
+  bottom.addEventListener("click", event => { const i = event.target.closest?.(".native-cam")?.querySelector("[data-native]"); if (i) i.setAttribute("capture", studio?.facing === "user" ? "user" : "environment"); }, true);
 
   const onControls = async event => {
     if (busy) return;
@@ -311,6 +312,11 @@ export async function openCamera({ restore = null, onPublished = () => {}, onSav
 
   async function shoot() {
     if (!studio?.isOpen || busy) return;
+    // Câmera da frente com flash ligado: abre a câmera do próprio celular, que usa o flash de tela nativo (bem mais forte que o do navegador).
+    if (mode === "photo" && !pick && flashOn && studio.facing === "user") {
+      const input = bottom.querySelector("[data-native]");
+      if (input) { input.setAttribute("capture", "user"); input.click(); return; }
+    }
     busy = true;
     const shutter = bottom.querySelector('[data-act="shoot"]');
     shutter.disabled = true;
@@ -607,7 +613,7 @@ export async function openCamera({ restore = null, onPublished = () => {}, onSav
     if (flashOn && !store.get(FLASH_HINT_KEY)) {
       store.set(FLASH_HINT_KEY, "1");
       showNote(studio?.facing === "user"
-        ? "Flash ligado: a tela fica toda branca na hora da foto. Deixe o brilho do celular no máximo."
+        ? "Flash ligado: ao tirar, abre a câmera do celular com o flash nativo (a foto sai sem filtros)."
         : "Flash ligado: a lanterna acende na hora da foto.");
       setTimeout(() => !busy && showNote(""), 2600);
     }
