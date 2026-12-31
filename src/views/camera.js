@@ -111,17 +111,17 @@ export async function openCamera({ restore = null, onPublished = () => {}, onSav
     if (!flashOn || !flashAvailable()) return { off: async () => {}, screen: false };
     if (studio.facing === "user") {
       // A força do flash acompanha o escuro: com a tela no máximo, num ambiente já meio claro, ele pesa menos e não estoura o rosto.
-      const power = Math.min(1, 0.72 + 0.28 * studio.darkness);
-      screenFlash.style.setProperty("--flash", String(power));
+      const power = 1; // tela branca inteira, sem transparência
+      screenFlash.style.setProperty("--flash", "1");
       root.style.setProperty("--ring-bg", `rgb(${Math.round(10 + 245 * power)}, ${Math.round(24 + 229 * power)}, ${Math.round(46 + 200 * power)})`);
-      if (kind === "photo") screenFlash.classList.add("is-on");
+      if (kind === "photo") { screenFlash.innerHTML = "<span>Olhe para a câmera</span>"; screenFlash.classList.add("is-on"); }
       else root.classList.add("is-ringlight");
       studio.setLightBoost(true); // a luz automática responde rápido enquanto a tela ilumina o rosto
       // Espera um pouco mais: a luz da tela precisa chegar ao rosto e a câmera, ajustar a exposição.
       await new Promise(resolve => setTimeout(resolve, kind === "photo" ? 800 : 450));
       return {
         screen: kind === "photo",
-        off: async () => { studio?.setLightBoost(false); screenFlash.classList.remove("is-on"); root.classList.remove("is-ringlight"); },
+        off: async () => { studio?.setLightBoost(false); screenFlash.classList.remove("is-on"); screenFlash.innerHTML = ""; root.classList.remove("is-ringlight"); },
       };
     }
     const ok = await studio.setTorch(true);
@@ -478,7 +478,7 @@ export async function openCamera({ restore = null, onPublished = () => {}, onSav
       </div>
       <div class="review-actions">
         <button class="btn btn-primary btn-block" type="button" data-act="publish">${pick ? "Usar esta foto" : "Publicar no feed"}</button>
-        ${pick || capture.mediaType === "video" ? "" : `<button class="btn btn-ghost btn-block" type="button" data-act="draft">Salvar em Meus cliques (sem publicar)</button>`}
+        ${pick ? "" : `<button class="btn btn-ghost btn-block" type="button" data-act="draft">Salvar em Meus cliques (sem publicar)</button>`}
         <button class="btn btn-ghost btn-block" type="button" data-act="retake">${capture.mediaType === "photo" ? "Tirar outra" : "Gravar outro"}</button>
       </div>`;
     bottom.querySelector('[data-act="draft"]')?.addEventListener("click", saveForLater);
@@ -507,10 +507,10 @@ export async function openCamera({ restore = null, onPublished = () => {}, onSav
 
   async function saveForLater() {
     if (busy || !capture) return;
-    const draft = await saveDraft(capture.blob, { kind: capture.mediaType === "boomerang" ? "boomerang" : "foto", width: capture.width, height: capture.height, durationMs: capture.durationMs });
+    const draft = await saveDraft(capture.blob, { kind: capture.mediaType === "boomerang" ? "boomerang" : capture.mediaType === "video" ? "video" : "foto", previewBlob: capture.previewBlob || null, width: capture.width, height: capture.height, durationMs: capture.durationMs });
     if (!draft) return toast("Não foi possível guardar neste aparelho. Publique agora ou tire outra.", "error", 5000);
     await clearPendingCapture();
-    toast(capture.mediaType === "boomerang" ? "Boomerang guardado em Meus cliques. Publique quando quiser." : "Guardada em Meus cliques. Publique quando quiser.");
+    toast(capture.mediaType === "boomerang" ? "Boomerang guardado em Meus cliques. Publique quando quiser." : capture.mediaType === "video" ? "Vídeo guardado em Meus cliques. Publique quando quiser." : "Guardada em Meus cliques. Publique quando quiser.");
     close();
     onSaved(draft);
   }
@@ -607,7 +607,7 @@ export async function openCamera({ restore = null, onPublished = () => {}, onSav
     if (flashOn && !store.get(FLASH_HINT_KEY)) {
       store.set(FLASH_HINT_KEY, "1");
       showNote(studio?.facing === "user"
-        ? "Flash ligado: a tela acende na hora da foto."
+        ? "Flash ligado: a tela fica toda branca na hora da foto. Deixe o brilho do celular no máximo."
         : "Flash ligado: a lanterna acende na hora da foto.");
       setTimeout(() => !busy && showNote(""), 2600);
     }

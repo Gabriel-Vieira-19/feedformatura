@@ -207,8 +207,8 @@ export class Stream {
       const url = URL.createObjectURL(draft.blob);
       this.draftUrls.push(url);
       return `<div class="draft-row" data-draft="${draft.id}">
-        ${draft.kind === "boomerang" ? `<video src="${url}" muted loop playsinline autoplay preload="metadata"></video>` : `<img src="${url}" alt="Rascunho" />`}
-        <div class="meta"><div><strong>${draft.kind === "colagem" ? "Colagem" : draft.kind === "boomerang" ? "Boomerang" : "Foto"}</strong><br /><small>Só você vê. ${formatRelativeTime(new Date(draft.createdAt).toISOString())}</small></div>
+        ${draft.kind === "boomerang" ? `<video src="${url}" muted loop playsinline autoplay preload="metadata"></video>` : draft.kind === "video" ? `<video src="${url}" controls playsinline preload="metadata"></video>` : `<img src="${url}" alt="Rascunho" />`}
+        <div class="meta"><div><strong>${draft.kind === "colagem" ? "Colagem" : draft.kind === "boomerang" ? "Boomerang" : draft.kind === "video" ? "Vídeo" : "Foto"}</strong><br /><small>Só você vê. ${formatRelativeTime(new Date(draft.createdAt).toISOString())}</small></div>
           <div class="admin-row">
             <button class="btn btn-primary btn-small" type="button" data-draft-act="publish">Publicar</button>
             <button class="btn btn-ghost btn-small" type="button" data-draft-act="download">Baixar</button>
@@ -237,7 +237,7 @@ export class Stream {
     row.querySelectorAll("button").forEach(item => { item.disabled = true; });
     button.textContent = "0%";
     try {
-      const photo = await publishCapture({ blob: draft.blob, mediaType: draft.kind === "boomerang" ? "boomerang" : "photo", uploadGroupId: uuid(), width: draft.width, height: draft.height, durationMs: draft.durationMs }, progress => {
+      const photo = await publishCapture({ blob: draft.blob, previewBlob: draft.previewBlob || undefined, mediaType: draft.kind === "boomerang" ? "boomerang" : draft.kind === "video" ? "video" : "photo", uploadGroupId: uuid(), width: draft.width, height: draft.height, durationMs: draft.durationMs }, progress => {
         button.textContent = `${Math.round(progress.value * 100)}%`;
       });
       await deleteDraft(draft.id);

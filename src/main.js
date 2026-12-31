@@ -10,6 +10,7 @@ import { toast } from "./ui/toast.js";
 import { clearNotifications, getPrefs, listenForPush, refreshPush } from "./lib/notify.js";
 import { openProfile } from "./views/profile.js";
 import { openHelp } from "./views/help.js";
+import { shareApp } from "./lib/share.js";
 import { runFirstTime, startTour } from "./ui/tour.js";
 import { offerInstallLater } from "./ui/install.js";
 import { BUILD_ID, consumeUpdateResult, onUpdateAvailable, watchForUpdates } from "./lib/updates.js";
@@ -94,7 +95,8 @@ function startApp(profile) {
     <div class="shell">
       <header class="topbar">
         <div class="brand"><span class="brand-mark" aria-hidden="true"></span><div class="brand-text"><strong>${escapeHtml(config.appName)}</strong><span>${escapeHtml(config.eventTitle)}</span></div></div>
-        <div class="top-actions"><button class="round-btn mini" type="button" data-refresh aria-label="Atualizar o app">${icons.refresh}</button>
+        <div class="top-actions"><button class="round-btn mini" type="button" data-share aria-label="Convidar amigos">${icons.share.replace("<svg", '<svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"')}</button>
+        <button class="round-btn mini" type="button" data-refresh aria-label="Atualizar o app">${icons.refresh}</button>
         <button class="round-btn mini" type="button" data-help aria-label="Ajuda e dúvidas">${icons.help}</button>
         <button class="profile-pill" type="button" data-profile aria-label="Abrir meu perfil">${icons.user.replace("<svg", '<svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"')}<span data-profile-name>${escapeHtml(firstName(profile.display_name))}</span></button></div>
       </header>
@@ -224,6 +226,7 @@ function startApp(profile) {
 
   /* ---------- nome ---------- */
   app.querySelector("[data-help]").addEventListener("click", () => openHelp({ onTour: startTour }));
+  app.querySelector("[data-share]")?.addEventListener("click", () => shareApp());
   const openMyProfile = () => openProfile({
     profile: state.profile,
     onNameChanged: clean => {

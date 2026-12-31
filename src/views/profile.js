@@ -3,6 +3,7 @@ import { fetchMyStats, saveProfile } from "../lib/supabase.js";
 import { getPrefs, isPushActive, setPref, systemPermission } from "../lib/notify.js";
 import { isIos, isStandalone, pushSupported } from "../lib/push.js";
 import { escapeHtml, normalizeName } from "../lib/utils.js";
+import { shareApp } from "../lib/share.js";
 import { icons } from "../ui/icons.js";
 import { toast } from "../ui/toast.js";
 import { manualUpdate } from "../ui/update.js";
@@ -45,6 +46,12 @@ export function openProfile({ profile, onNameChanged = () => {} }) {
       </form>
 
       ${profile.turma ? `<section class="panel"><h2>Sua turma</h2><p class="panel-note">${escapeHtml(turmaLabel(profile.turma))}. A turma é escolhida na entrada e não muda depois.</p></section>` : ""}
+
+      <section class="panel">
+        <h2>Convidar a galera</h2>
+        <p class="panel-note">Mande o link do app para amigos e colegas pelo WhatsApp, Instagram ou onde preferir.</p>
+        <button class="btn btn-primary" type="button" data-share>Convidar amigos</button>
+      </section>
 
       <section class="panel">
         <h2>Notificações</h2>
@@ -118,6 +125,7 @@ export function openProfile({ profile, onNameChanged = () => {} }) {
     event.target.disabled = false;
     updateNote(result);
   };
+  root.querySelector("[data-share]")?.addEventListener("click", () => shareApp());
   root.querySelector("#n-likes").addEventListener("change", toggle("likes"));
   root.querySelector("#n-posts").addEventListener("change", toggle("posts"));
 

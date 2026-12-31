@@ -392,8 +392,10 @@ input[type="range"] { width: 100%; accent-color: var(--color-balada); min-height
 /* flash da câmera: botão no topo, tela branca na foto da câmera da frente e "anel de luz" ao gravar */
 .round-btn[aria-pressed="true"] { background: var(--color-balada) !important; color: var(--color-noite); box-shadow: none; }
 .round-btn[aria-pressed="true"] svg { fill: currentColor; }
-/* Flash da câmera da frente: bordas em branco quente cheio e centro mais transparente, para a pessoa ainda se ver enquanto a tela ilumina o rosto. */
-.screen-flash { position: absolute; inset: 0; z-index: 12; pointer-events: none; opacity: 0; background: radial-gradient(ellipse 58% 44% at 50% 46%, rgba(255,243,228,.2) 0%, rgba(255,243,228,.62) 62%, #fff3e4 100%); transition: opacity .18s ease-out; }
+/* Flash da câmera da frente: tela toda em branco puro, sem transparência, para acender o rosto o máximo que a tela do aparelho consegue. */
+.screen-flash { position: absolute; inset: 0; z-index: 12; pointer-events: none; opacity: 0; background: #fff; transition: opacity .08s linear; }
+.screen-flash.is-on { opacity: 1; }
+.screen-flash span { position: absolute; left: 0; right: 0; top: 14%; text-align: center; color: #3a2a2a; font-weight: 700; font-size: 1.05rem; letter-spacing: .01em; }
 .screen-flash.is-on { opacity: var(--flash, 1); }
 .studio.is-ringlight .studio-top, .studio.is-ringlight .studio-bottom, .studio.is-ringlight .stage-wrap { background: var(--ring-bg, #fffaf3); }
 .studio.is-ringlight .studio-top > *, .studio.is-ringlight .studio-bottom > *, .studio.is-ringlight .studio-rail { visibility: hidden; }
