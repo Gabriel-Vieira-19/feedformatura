@@ -2,7 +2,7 @@ import { getTheme } from "./layouts.js";
 import { config } from "../config.js";
 
 const FOOTER_TITLE = "Formatura";
-const FOOTER_SUB = String(config.eventSubtitle || "").toUpperCase();
+const FOOTER_SUB = config.schoolName.toUpperCase();
 
 /*
   Desenha uma colagem em um canvas 2D. A mesma função serve para a prévia (escala pequena, com os
@@ -65,27 +65,27 @@ function drawFrame(ctx, layout, theme) {
   ctx.restore();
 }
 
-/** Rodapé: capelo, "Nossa Formatura" em itálico serifado e "9º e 3º ano" espaçado. */
+/** Rodapé: capelo, "Formatura" em itálico serifado e a escola espaçada, tudo dentro da moldura. */
 function drawFooter(ctx, layout, theme) {
   const top = layout.h - layout.foot;
   const cx = layout.w / 2;
+  const maxW = layout.w - 200;
   ctx.save();
   ctx.fillStyle = theme.edge;
   ctx.strokeStyle = theme.edge;
   ctx.globalAlpha = 0.45;
-  ctx.fillRect(cx - 120, top + 22, 240, 2);
+  ctx.fillRect(cx - 120, top + 28, 240, 2);
   ctx.globalAlpha = 1;
-  drawCap(ctx, cx, top + 66, 64);
+  drawCap(ctx, cx, top + 92, 60);
   ctx.textAlign = "center";
   ctx.textBaseline = "alphabetic";
   ctx.fillStyle = theme.ink;
-  const maxW = layout.w - 160; // margem para nada sair cortado, nem nas colagens estreitas
-  ctx.font = 'italic 700 52px "Fraunces", "Iowan Old Style", Georgia, serif';
-  ctx.fillText(FOOTER_TITLE, cx, top + 128, maxW);
-  ctx.globalAlpha = 0.8;
-  ctx.font = '600 22px "Hanken Grotesk", system-ui, sans-serif';
-  if ("letterSpacing" in ctx) ctx.letterSpacing = "4px";
-  ctx.fillText(FOOTER_SUB, cx + 2, top + 164, maxW);
+  ctx.font = 'italic 700 56px "Fraunces", "Iowan Old Style", Georgia, serif';
+  ctx.fillText(FOOTER_TITLE, cx, top + 170, maxW);
+  ctx.globalAlpha = 0.85;
+  ctx.font = '600 24px "Hanken Grotesk", system-ui, sans-serif';
+  if ("letterSpacing" in ctx) ctx.letterSpacing = "8px";
+  ctx.fillText(FOOTER_SUB, cx + 4, top + 214, maxW);
   if ("letterSpacing" in ctx) ctx.letterSpacing = "0px";
   ctx.restore();
 }

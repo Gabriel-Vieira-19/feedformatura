@@ -456,7 +456,7 @@ export async function openCamera({ restore = null, onPublished = () => {}, onSav
       videoSize = { width: capture.width, height: capture.height };
       layoutStage();
     }
-    stageEl.querySelectorAll("[data-review]").forEach(el => el.remove());
+    stageEl.querySelectorAll("[data-review], [data-music-slot]").forEach(el => el.remove());
     canvas.style.visibility = "hidden";
     const media = capture.mediaType === "boomerang"
       ? `<video data-review src="${reviewUrl}" autoplay muted loop playsinline></video>`
@@ -480,25 +480,31 @@ export async function openCamera({ restore = null, onPublished = () => {}, onSav
         <div class="progress"><div data-bar></div></div>
         <p data-hint>Não feche esta tela. Se a internet cair, a próxima tentativa continua de onde parou.</p>
       </div>
-      ${pick || capture.mediaType === "video" ? "" : `<div data-music-slot></div>`}
       <div class="review-actions">
         <button class="btn btn-primary btn-block" type="button" data-act="publish">${pick ? "Usar esta foto" : "Publicar no feed"}</button>
         ${pick ? "" : `<button class="btn btn-ghost btn-block" type="button" data-act="draft">Salvar em Meus cliques (sem publicar)</button>`}
         <button class="btn btn-ghost btn-block" type="button" data-act="retake">${capture.mediaType === "photo" ? "Tirar outra" : "Gravar outro"}</button>
       </div>`;
-    renderMusicSlot();
+    if (!pick && capture.mediaType !== "video") mountMusicSlot();
     bottom.querySelector('[data-act="draft"]')?.addEventListener("click", saveForLater);
     bottom.querySelector('[data-act="publish"]').addEventListener("click", publish);
     bottom.querySelector('[data-act="retake"]').addEventListener("click", retake);
   }
 
+  // A música fica como uma pílula sobre a própria foto (como nos stories), não ao lado das ações de publicar.
+  function mountMusicSlot() {
+    stageEl.querySelector("[data-music-slot]")?.remove();
+    stageEl.insertAdjacentHTML("beforeend", `<div class="music-slot" data-music-slot></div>`);
+    renderMusicSlot();
+  }
+
   function renderMusicSlot() {
-    const slot = bottom.querySelector("[data-music-slot]");
+    const slot = stageEl.querySelector("[data-music-slot]");
     if (!slot || !capture) return;
     const music = capture.music;
     slot.innerHTML = music
       ? `<div class="music-chip"><img src="${escapeHtml(music.cover)}" alt="" /><span class="music-meta"><strong>${escapeHtml(music.title)}</strong><small>${escapeHtml(music.artist)}</small></span><button class="music-remove" type="button" data-music-remove aria-label="Tirar a música">✕</button></div>`
-      : `<button class="btn btn-ghost btn-block" type="button" data-music-add>♪ Adicionar música</button>`;
+      : `<button class="music-add" type="button" data-music-add>♪ Música</button>`;
     slot.querySelector("[data-music-add]")?.addEventListener("click", () => openMusicPicker(root, { onPick: track => { capture.music = track; renderMusicSlot(); } }));
     slot.querySelector("[data-music-remove]")?.addEventListener("click", () => { capture.music = null; renderMusicSlot(); });
   }

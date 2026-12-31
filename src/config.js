@@ -5,6 +5,7 @@ export const config = Object.freeze({
   supabasePublishableKey: String(env.VITE_SUPABASE_PUBLISHABLE_KEY || "").trim(),
   appName: String(env.VITE_APP_NAME || "Revela").trim(),
   eventTitle: String(env.VITE_EVENT_TITLE || "Nossa Formatura").trim(),
+  schoolName: String(env.VITE_SCHOOL_NAME || "SESI").trim(),
   eventSubtitle: String(env.VITE_EVENT_SUBTITLE || "9º e 3º ano").trim(),
   feedPageSize: 12,
   maxPhotoBytes: 30 * 1024 * 1024,

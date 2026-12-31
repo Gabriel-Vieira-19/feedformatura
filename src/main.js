@@ -94,7 +94,7 @@ function startApp(profile) {
   app.innerHTML = `
     <div class="shell">
       <header class="topbar">
-        <div class="brand"><span class="brand-mark" aria-hidden="true"></span><div class="brand-text"><strong>${escapeHtml(config.appName)}</strong><span>Formatura ${escapeHtml(config.eventSubtitle)}</span></div></div>
+        <div class="brand"><span class="brand-mark" aria-hidden="true"></span><div class="brand-text"><strong>${escapeHtml(config.appName)}</strong><span>Formatura ${escapeHtml(config.schoolName)}</span></div></div>
         <div class="top-actions"><button class="round-btn mini" type="button" data-share aria-label="Convidar amigos">${icons.share.replace("<svg", '<svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"')}</button>
         <button class="round-btn mini" type="button" data-refresh aria-label="Atualizar o app">${icons.refresh}</button>
         <button class="round-btn mini" type="button" data-help aria-label="Ajuda e dúvidas">${icons.help}</button>

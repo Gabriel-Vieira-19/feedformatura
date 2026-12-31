@@ -17,7 +17,7 @@ const sections = [
     items: [
       ["Como tiro uma foto?", "Toque no botão redondo com o capelo no meio da barra de baixo. A câmera abre em tela cheia. Toque no botão grande para tirar. Depois você escolhe: Publicar na festa, Salvar sem publicar ou Tirar outra."],
       ["Como gravo um vídeo?", "Na câmera, toque em VÍDEO embaixo do botão grande. Toque no botão para começar e toque de novo para parar. O vídeo grava com som e vai até 30 segundos (para sozinho). Na tela seguinte, veja o vídeo e publique. O primeiro vídeo pede permissão para usar o microfone."],
-      ["Como coloco música na minha publicação?", "Depois de tirar a foto ou gravar o boomerang, na tela de revisão toque em Adicionar música, procure pelo nome da música ou do artista, toque na capa para ouvir o trecho de 30 segundos e toque em Usar. Para tirar, toque no X. No feed, quem vê toca na faixa com a música para ouvir. Vídeos não levam música, porque já têm o próprio som."],
+      ["Como coloco música na minha publicação?", "Depois de tirar a foto ou gravar o boomerang, na tela de revisão toque em ♪ Música (o botão fica no alto da foto), procure pelo nome da música ou do artista, toque na capa para ouvir o trecho de 30 segundos e toque em Usar. Para trocar ou tirar a música, toque no X da faixa. No feed, quem vê toca na faixa com a música para ouvir. Vídeos não levam música, porque já têm o próprio som."],
       ["O que é boomerang?", "É um vídeo bem curtinho que vai e volta, sem som. Na câmera, toque em BOOMERANG embaixo do botão grande e depois no botão para gravar. Fique parado e se mexa um pouco: fica mais engraçado."],
       ["Como mudo entre câmera da frente e de trás?", "Toque no botão de setas no canto de cima, à direita da câmera. A câmera da frente fica espelhada, como no espelho. A de trás mostra do jeito real."],
       ["Como uso o flash?", "Toque no raio no topo da câmera (ele fica destacado quando está ligado). Na câmera da frente, a tela fica toda branca na hora da foto, e vira uma moldura clara enquanto você grava o boomerang. Para o flash render o máximo, deixe o brilho do celular no máximo. Na câmera de trás, a lanterna acende só na hora do clique, nos aparelhos que deixam o navegador usar a lanterna. No iPhone o Safari não libera a lanterna, então lá o botão só aparece na câmera da frente. Para um flash ainda mais forte, use o botão Nativa (veja abaixo)."],
@@ -56,7 +56,7 @@ const sections = [
   {
     title: "Perfil e avisos",
     items: [
-      ["Como troco meu nome?", "Toque no seu nome no topo ou em Perfil, na barra de baixo. Escreva o novo nome e toque em Salvar nome. Ele muda nas próximas publicações."],
+      ["Como troco meu nome?", "Toque no seu nome no topo ou em Perfil, na barra de baixo. Escreva o novo nome e toque em Salvar nome. O novo nome aparece também nas publicações que você já fez."],
       ["Como recebo avisos?", "Em Perfil, ligue Curtidas, para saber quando curtirem uma foto sua, e Novas publicações, para saber quando alguém postar, e permita as notificações. Os avisos aparecem no celular, fora do app, como qualquer notificação, mesmo com o app fechado."],
       ["O que é a bolinha em Meus cliques?", "Quando chegam curtidas novas nas suas publicações, aparece uma bolinha em destaque em Meus cliques. Ela some assim que você abre essa aba (ou toca no aviso do celular). Dentro do app não aparece nenhum outro aviso na tela."],
       ["Onde vejo quantas curtidas recebi?", "Em Perfil, no topo, aparecem o número de publicações e o total de curtidas recebidas."],

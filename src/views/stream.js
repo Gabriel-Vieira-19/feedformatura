@@ -321,6 +321,7 @@ export class Stream {
     const media = fill + (isBoomerang
       ? `<video src="${photo.preview_url}" muted loop playsinline preload="metadata" aria-label="${isClip ? "Vídeo" : "Boomerang"} de ${escapeHtml(photo.display_name)}"></video>${isClip ? `<button class="sound-btn" type="button" data-sound aria-label="Ligar o som" aria-pressed="false">${icons.soundOff.replace("<svg", '<svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"')}</button>` : `<span class="print-badge" title="Boomerang">${icons.loop.replace("<svg", '<svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"')}</span>`}`
       : `<img src="${photo.preview_url}" alt="Foto de ${escapeHtml(photo.display_name)}" loading="lazy" decoding="async" />`);
+    const hue = [...String(photo.user_id || photo.display_name || "")].reduce((h, ch) => (h * 31 + ch.charCodeAt(0)) % 360, 7);
     const initial = escapeHtml(String(photo.display_name || "?").trim().charAt(0).toUpperCase());
     const download = this.mode === "mine"
       ? `<button class="icon-btn" type="button" data-download="${photo.id}" aria-label="Baixar o original">${icons.download.replace("<svg", '<svg fill="none" stroke="currentColor" stroke-width="1.9"')}</button>`
@@ -333,7 +334,7 @@ export class Stream {
         <div class="print-media" style="aspect-ratio:${cardRatio}">${media}</div>
         ${musicChip}
         <div class="print-caption">
-          <div class="author"><span class="author-dot">${initial}</span><span class="author-text"><strong>${escapeHtml(photo.display_name)}</strong><small>${formatRelativeTime(photo.created_at)}</small></span></div>
+          <div class="author"><span class="author-dot" style="--h:${hue}">${initial}</span><span class="author-text"><strong>${escapeHtml(photo.display_name)}</strong><small>${formatRelativeTime(photo.created_at)}</small></span></div>
         </div>
         <div class="print-actions">
             ${download}

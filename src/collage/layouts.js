@@ -25,7 +25,7 @@ function grid({ w, h, cols, rows, pad, gap, top = pad, bottom = pad }) {
 }
 
 /* Faixa de rodapé com o capelo e o nome da formatura (desenhada em compose.js). */
-const FOOT = 190;
+const FOOT = 270;
 
 export const layouts = [
   {

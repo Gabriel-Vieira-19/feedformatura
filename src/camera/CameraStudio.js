@@ -172,6 +172,7 @@ export class CameraStudio {
    * Em festa de luz apagada isso é a diferença entre ver o rosto ou não.
    */
   #autoLight(now) {
+    if (this.lightBoost) return; // flash de tela ligado: só a tela ilumina, sem clarear a imagem por software
     if (this.lightFrozen) return; // durante o registro a luz fica travada: a foto sai como a pessoa viu
     const every = this.lightBoost ? 90 : 260;
     if (now - (this.lightAt || 0) < every) return;
@@ -242,8 +243,13 @@ export class CameraStudio {
   setLightBoost(on) {
     this.lightBoost = Boolean(on);
     // exposição do sensor no máximo enquanto a tela acende (onde o aparelho deixa); ao apagar volta ao estado normal
-    if (on) this.session.brightenSensor(true, 0.5);
-    else this.session.brightenSensor(Boolean(this.sensorBoost));
+    if (on) {
+      // Só a luz da tela: o ganho digital e a exposição extra do sensor saem de cena enquanto o flash está aceso.
+      this.exposure = 1; this.gamma = 1;
+      this.stage.setLight(1, 1);
+      this.stage.setDenoise(0);
+      this.session.brightenSensor(false);
+    } else if (this.sensorBoost) this.session.brightenSensor(true);
   }
 
   renderNow() {
