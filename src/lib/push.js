@@ -7,9 +7,10 @@ import { getSupabase } from "./supabase.js";
 */
 
 // Chave pública (pode ficar no código; a privada fica só no banco).
-const VAPID_PUBLIC_KEY = import.meta.env.VITE_VAPID_PUBLIC_KEY || "BLXnhQrYtdqCR3JUdIktc9xH_nUTPeV_JrVvCHDj0b5cMPkqAZt2kNVsEVBnX-VW1zSTp-svmgL-KvzTqxwmrUM";
+// Vem da variável VITE_VAPID_PUBLIC_KEY (Vercel). Sem ela, as notificações ficam desligadas.
+const VAPID_PUBLIC_KEY = String(import.meta.env.VITE_VAPID_PUBLIC_KEY || "").trim();
 
-export const pushSupported = () => "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
+export const pushSupported = () => Boolean(VAPID_PUBLIC_KEY) && "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
 
 export const isIos = () => /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
 export const isStandalone = () => window.matchMedia?.("(display-mode: standalone)").matches || navigator.standalone === true;
