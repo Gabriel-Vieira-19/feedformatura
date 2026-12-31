@@ -118,7 +118,7 @@ export async function openCamera({ restore = null, onPublished = () => {}, onSav
       else root.classList.add("is-ringlight");
       studio.setLightBoost(true); // a luz automática responde rápido enquanto a tela ilumina o rosto
       // Espera um pouco mais: a luz da tela precisa chegar ao rosto e a câmera, ajustar a exposição.
-      await new Promise(resolve => setTimeout(resolve, kind === "photo" ? 800 : 450));
+      await new Promise(resolve => setTimeout(resolve, kind === "photo" ? 1000 : 450));
       return {
         screen: kind === "photo",
         off: async () => { studio?.setLightBoost(false); screenFlash.classList.remove("is-on"); screenFlash.innerHTML = ""; root.classList.remove("is-ringlight"); },

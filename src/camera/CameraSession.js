@@ -57,7 +57,7 @@ export class CameraSession {
   /**
    * Exposição do próprio aparelho (onde ele deixa, como no Android): sobe só quando está escuro e volta ao normal com a luz.
    */
-  async brightenSensor(on) {
+  async brightenSensor(on, strength = 0.5) {
     const track = this.videoTrack;
     if (!track?.getCapabilities) return;
     try {
@@ -67,7 +67,7 @@ export class CameraSession {
       if (caps.whiteBalanceMode?.includes?.("continuous")) advanced.whiteBalanceMode = "continuous";
       if (caps.exposureCompensation) {
         const { min, max } = caps.exposureCompensation;
-        advanced.exposureCompensation = on ? Math.min(max, Math.max(min, max * 0.5)) : Math.min(max, Math.max(min, 0));
+        advanced.exposureCompensation = on ? Math.min(max, Math.max(min, max * strength)) : Math.min(max, Math.max(min, 0));
       }
       if (Object.keys(advanced).length) await track.applyConstraints({ advanced: [advanced] });
     } catch { /* o aparelho não deixa: a luz automática do app cobre */ }
