@@ -1,6 +1,6 @@
 /*
-  Ícone de perfil, montado em SVG: letra(s), símbolo, ou letra "vestindo" um chapéu (capelo, coroa...).
-  O usuário escolhe estilo, fonte, cor do desenho e cor do fundo, sempre entre opções que combinam com a festa.
+  Ícone de perfil, montado em SVG: uma inicial, duas iniciais ou só um desenho.
+  O usuário escolhe estilo, fonte, cor do desenho e cor do fundo, sempre entre opções que combinam com a festa (todas as cores combinam com todas).
 */
 
 export const AVATAR_BGS = [
@@ -76,166 +76,61 @@ function fitLetters(letters, font, { cx, cy, maxW, maxH, maxFs = 200 }, fill, ha
   return { svg, box: { x0: cx - w / 2, x1: cx + w / 2, top: base - h, base, w, h, cx, cy } };
 }
 
-/* ---------- desenhos, todos em coordenadas de 100x100 ---------- */
-
-const n = v => Number(v).toFixed(2);
-
-// brilho de 4 pontas (côncavo), centrado em (x, y) com raio r
-const sparkle = (x, y, r) => {
-  const k = r * 0.16;
-  return `<path d="M${n(x)} ${n(y - r)}C${n(x + k)} ${n(y - k)} ${n(x + k)} ${n(y - k)} ${n(x + r)} ${n(y)}C${n(x + k)} ${n(y + k)} ${n(x + k)} ${n(y + k)} ${n(x)} ${n(y + r)}C${n(x - k)} ${n(y + k)} ${n(x - k)} ${n(y + k)} ${n(x - r)} ${n(y)}C${n(x - k)} ${n(y - k)} ${n(x - k)} ${n(y - k)} ${n(x)} ${n(y - r)}Z"/>`;
-};
-
-// estrela de 5 pontas centrada em (0,0), raio externo R (cantos arredondados via stroke)
-function starPath(R, inner = 0.46) {
-  const pts = [];
-  for (let i = 0; i < 10; i += 1) {
-    const r = i % 2 === 0 ? R : R * inner;
-    const a = -Math.PI / 2 + (i * Math.PI) / 5;
-    pts.push(`${n(r * Math.cos(a))} ${n(r * Math.sin(a))}`);
-  }
-  return `M${pts.join("L")}Z`;
-}
-
-// ramos de louro: um de cada lado do centro, com caule em arco e folhas dos dois lados do caule
-function laurel(R, cx = 50, cy = 50) {
-  let out = "";
-  for (const side of [-1, 1]) {
-    const from = 28, to = 150; // graus medidos a partir de "para baixo"
-    const at = deg => { const t = (deg * Math.PI) / 180; return [cx + side * R * Math.sin(t), cy + R * Math.cos(t)]; };
-    const stem = [];
-    for (let d = from; d <= to; d += 6) stem.push(at(d).map(n).join(" "));
-    out += `<path d="M${stem.join("L")}" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>`;
-    const steps = 6;
-    for (let i = 0; i < steps; i += 1) {
-      const t = i / (steps - 1);
-      const deg = from + 6 + t * (to - from - 16);
-      const [x, y] = at(deg);
-      const phi = (deg * Math.PI) / 180;
-      const theta = (Math.atan2(side * Math.cos(phi), Math.sin(phi)) * 180) / Math.PI;
-      const k = 1 - t * 0.3;
-      const len = 7.2 * k, wid = 3.1 * k;
-      for (const s2 of [-1, 1]) {
-        out += `<ellipse cx="0" cy="0" rx="${n(wid)}" ry="${n(len)}" transform="translate(${n(x)} ${n(y)}) rotate(${n(theta + s2 * 34)}) translate(0 ${n(-len * 0.92)})"/>`;
-      }
-    }
-  }
-  return `<g fill="currentColor">${out}</g>`;
-}
-
-/* capelo (o desenho preferido): tábua em losango, copa e borla com bolinha */
-const CAP = {
-  w: 44, cy: 3.5,
-  body: bg => `<g fill="currentColor" stroke="${bg}" stroke-width="2.4" stroke-linejoin="round" style="paint-order:stroke">
-    <path d="M-10 0V9C-10 12.2-5.5 14.5 0 14.5S10 12.2 10 9V0Z"/>
-    <path d="M0-10-22 0 0 10 22 0Z"/>
-    <path d="M22 0V11" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" style="paint-order:normal"/>
-    <circle cx="22" cy="13.2" r="2.3" stroke-width="1.6"/>
-  </g>`,
-};
-
-const HEART = "M12 20s-7.5-4.6-9-9.3C2 7.5 4 5 6.8 5c1.9 0 3.2 1 5.2 3 2-2 3.3-3 5.2-3C20 5 22 7.5 21 10.7 19.5 15.4 12 20 12 20Z";
-
-// Formas da biblioteca Lucide (licença ISC), preenchidas para combinar com o estilo sólido
-const P = {
-  crown: "M11.562 3.266a.5.5 0 0 1 .876 0L15.39 8.87a1 1 0 0 0 1.516.294L21.183 5.5a.5.5 0 0 1 .798.519l-2.834 10.246a1 1 0 0 1-.956.734H5.81a1 1 0 0 1-.957-.734L2.02 6.02a.5.5 0 0 1 .798-.519l4.276 3.664a1 1 0 0 0 1.516-.294z",
-  star: "M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.123 2.123 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.123 2.123 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.122 2.122 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.122 2.122 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.122 2.122 0 0 0 1.597-1.16z",
-  sparkles: "M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z",
-  camera: "M13.997 4a2 2 0 0 1 1.76 1.05l.486.9A2 2 0 0 0 18.003 7H20a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h1.997a2 2 0 0 0 1.759-1.048l.489-.904A2 2 0 0 1 10.004 4z",
-};
+/* ---------- desenhos: cada um em grade 24x24 com a caixa que ocupa; o app centraliza e escala sozinho ---------- */
 
 const solid = d => `<path d="${d}" fill="currentColor" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/>`;
-const grid24 = (body, fg, scale = 2.7) => `<g transform="translate(${n(50 - 12 * scale)} ${n(50 - 12 * scale)}) scale(${scale})" style="color:${fg}">${body}</g>`;
+const line = (d, w = 2) => `<path d="${d}" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
+const HEART = "M12 20s-7.5-4.6-9-9.3C2 7.5 4 5 6.8 5c1.9 0 3.2 1 5.2 3 2-2 3.3-3 5.2-3C20 5 22 7.5 21 10.7 19.5 15.4 12 20 12 20Z";
+// formas da biblioteca Lucide (licença ISC) para coroa e estrela
+const CROWN = "M11.562 3.266a.5.5 0 0 1 .876 0L15.39 8.87a1 1 0 0 0 1.516.294L21.183 5.5a.5.5 0 0 1 .798.519l-2.834 10.246a1 1 0 0 1-.956.734H5.81a1 1 0 0 1-.957-.734L2.02 6.02a.5.5 0 0 1 .798-.519l4.276 3.664a1 1 0 0 0 1.516-.294z";
+const STAR = "M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.123 2.123 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.123 2.123 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.122 2.122 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.122 2.122 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.122 2.122 0 0 0 1.597-1.16z";
 
-/** Símbolos inteiros (estilo "Só desenho"), já centrados. */
-const SYMBOLS = {
-  cap:     (fg, bg) => `<g transform="translate(50 ${n(50 - CAP.cy * 1.55)}) rotate(-7) scale(1.55)" style="color:${fg}">${CAP.body(bg)}</g>`,
-  heart:   fg => grid24(`<path fill="currentColor" d="${HEART}"/>`, fg, 2.8),
-  crown:   fg => grid24(solid(P.crown) + `<path d="M5 21h14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>`, fg),
-  star:    fg => grid24(solid(P.star), fg, 2.8),
-  spark:   fg => grid24(solid(P.sparkles) + `<path d="M20 3v4M22 5h-4M4 17v2M5 18H3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>`, fg),
-  laurel:  fg => `<g style="color:${fg}">${laurel(34)}</g><g style="color:${fg}" fill="currentColor">${sparkle(50, 50, 13)}</g>`,
-  compass: fg => `<g transform="translate(50 50)" style="color:${fg}" fill="currentColor"><path d="M0-40 5.5-5.5 40 0 5.5 5.5 0 40-5.5 5.5-40 0-5.5-5.5Z"/></g><g style="color:${fg}" fill="currentColor">${sparkle(24, 24, 6.5)}${sparkle(77, 77, 6.5)}</g>`,
-  camera:  (fg, bg) => grid24(solid(P.camera) + `<circle cx="12" cy="13.5" r="3.8" fill="${bg}"/><circle cx="12" cy="13.5" r="1.9" fill="currentColor"/>`, fg),
-  note:    fg => grid24(`<path d="M9 18V5l12-2v13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="6" cy="18" r="3.2" fill="currentColor"/><circle cx="18" cy="16" r="3.2" fill="currentColor"/><path d="M9 8.5l12-2" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/>`, fg),
+// box = [x0, y0, x1, y1] da tinta; size = tamanho final (em 100) da maior dimensão
+const DRAWINGS = {
+  // o capelo preferido: tábua em losango, copa e borla do lado direito
+  cap:   { box: [2, 4, 22.6, 19.6], size: 66, body: () => `<path d="M12 4 2 9l10 5 10-5-10-5Z" fill="currentColor"/>${line("M6 11.5V16c0 1.4 2.7 3 6 3s6-1.6 6-3v-4.5", 1.8)}${line("M21 9.5V15", 1.8)}<circle cx="21" cy="16.6" r="1.2" fill="currentColor"/>` },
+  heart: { box: [2, 5, 22, 20], size: 64, body: () => `<path fill="currentColor" d="${HEART}"/>` },
+  crown: { box: [2, 3, 22, 21.5], size: 64, body: () => solid(CROWN) + line("M5 21h14", 2.2) },
+  star:  { box: [2, 2, 22, 21.5], size: 64, body: () => solid(STAR) },
+  // diploma: folha com linhas de texto e selo com fitas
+  diploma: { box: [2, 4, 22, 22.4], size: 64, body: bg => `<rect x="2.6" y="4.6" width="18.8" height="12.6" rx="2.2" fill="currentColor"/>${line("M6.5 9h11", 1.6).replace("currentColor", bg)}${line("M6.5 12.5h5.5", 1.6).replace("currentColor", bg)}<path d="M14.900 18.400l-1.300 4 3.400-1.800 3.400 1.800-1.300-4Z" fill="currentColor"/><circle cx="17" cy="16.6" r="3.1" fill="currentColor" stroke="${bg}" stroke-width="1.4"/>` },
+  // troféu: taça com alças, haste e base
+  trophy: { box: [2.5, 2, 21.5, 22], size: 64, body: () => `<path d="M7 3h10v6.2a5 5 0 0 1-10 0Z" fill="currentColor" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/>${line("M7 5H4v1.6A3.4 3.4 0 0 0 7.4 10", 1.8)}${line("M17 5h3v1.6a3.4 3.4 0 0 1-3.4 3.4", 1.8)}<path d="M10.6 13.6h2.8V18h-2.8z" fill="currentColor"/><rect x="7.5" y="18" width="9" height="3.4" rx="1.2" fill="currentColor"/>` },
+  // taça de brinde
+  wine: { box: [5.6, 2, 18.4, 22], size: 64, body: () => `<path d="M6.5 3h11c.3 5.4-1.8 8.6-5.5 8.9C8.3 11.600 6.200 8.400 6.500 3Z" fill="currentColor" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/>${line("M12 12v8.6", 2)}${line("M8 21.2h8", 2.2)}` },
+  // medalha: fita e disco com anel
+  medal: { box: [5.5, 2, 18.5, 22], size: 64, body: bg => `<path d="M7.200 2.500h3.800l2.200 6.800-3.300 1.200Z M16.800 2.500H13l-2.200 6.800 3.300 1.200Z" fill="currentColor"/><circle cx="12" cy="15.600" r="6" fill="currentColor"/><circle cx="12" cy="15.600" r="3.300" fill="none" stroke="${bg}" stroke-width="1.500"/>` },
+  // joia lapidada
+  gem: { box: [2, 3, 22, 22], size: 64, body: bg => `<path d="M6.500 3h11L22 9.200 12 22 2 9.200Z" fill="currentColor" stroke="currentColor" stroke-width="1.200" stroke-linejoin="round"/>${line("M2.500 9.200h19M10.200 3 8 9.200l4 12.300 4-12.300L13.800 3", 1.300).replace("currentColor", bg)}` },
+  // fones de ouvido
+  headphones: { box: [2.5, 3, 21.5, 21], size: 64, body: () => `${line("M4.500 15v-3a7.500 7.500 0 0 1 15 0v3", 2.200)}<rect x="2.500" y="13.500" width="5" height="7.500" rx="2" fill="currentColor"/><rect x="16.500" y="13.500" width="5" height="7.500" rx="2" fill="currentColor"/>` },
+  // foto instantânea
+  polaroid: { box: [4, 2.5, 20, 21.5], size: 64, body: bg => `<rect x="4" y="2.500" width="16" height="19" rx="2.200" fill="currentColor"/><rect x="6.500" y="5" width="11" height="10.500" rx="1" fill="${bg}"/><path d="M6.500 15.500l3.300-4.300 2.400 2.900 1.900-2 3.400 3.400Z" fill="currentColor"/><circle cx="14.800" cy="8.600" r="1.400" fill="currentColor"/>` },
 };
 
-/**
- * Emblemas que "vestem" a letra. Cada um recebe a caixa medida da letra e desenha ancorado nela,
- * devolvendo também a caixa que ocupa, para o conjunto ser recentrado no círculo.
- */
-const EMBLEMS = {
-  cap: {
-    letter: { maxW: 44, maxH: 38, cx: 52, cy: 62 },
-    draw(box, fg, bg) {
-      const Wt = Math.min(54, Math.max(38, box.w * 1.08));
-      const k = Wt / CAP.w;
-      const x = box.x0 + box.w * 0.46, y = box.top + 0.3 * box.h - 14.5 * k;
-      return {
-        svg: `<g transform="translate(${n(x)} ${n(y)}) rotate(-13) scale(${n(k)})" style="color:${fg}">${CAP.body(bg)}</g>`,
-        box: { x0: x - Wt / 2 - 2, x1: x + Wt / 2 + 3, top: y - 12 * k, base: y + 16 * k },
-      };
-    },
-  },
-  crown: {
-    letter: { maxW: 44, maxH: 36, cx: 50, cy: 64 },
-    draw(box, fg, bg) {
-      const Wt = Math.min(42, Math.max(30, box.w * 0.85));
-      const k = Wt / 20, x = box.cx + box.w * 0.03, y = box.top + 0.22 * box.h - 7.5 * k;
-      // coroa + faixa separada por um respiro; o recorte na cor do fundo separa do texto
-      return {
-        svg: `<g transform="translate(${n(x)} ${n(y)}) rotate(6) scale(${n(k)}) translate(-12 -10.5)" style="color:${fg};paint-order:stroke" fill="currentColor" stroke="${bg}" stroke-width="${n(2.4 / k)}" stroke-linejoin="round"><path d="${P.crown}"/></g>`,
-        box: { x0: x - Wt / 2, x1: x + Wt / 2, top: y - 8 * k, base: y + 8 * k },
-      };
-    },
-  },
-  laurel: {
-    letter: { maxW: 40, maxH: 28, cx: 50, cy: 50 },
-    behind: fg => `<g style="color:${fg}">${laurel(37)}</g>`,
-  },
-  compass: {
-    letter: { maxW: 36, maxH: 28, cx: 50, cy: 50 },
-    behind: fg => `<g transform="translate(50 50)" style="color:${fg}" fill="currentColor"><path d="M0-44 6-6 44 0 6 6 0 44-6 6-44 0-6-6Z"/></g><g style="color:${fg}" fill="currentColor">${sparkle(23, 24, 7)}${sparkle(77, 76, 7)}</g>`,
-    halo: true,
-  },
-  spark: {
-    letter: { maxW: 44, maxH: 38, cx: 47, cy: 60 },
-    draw(box, fg, bg) {
-      const R = box.h * 0.46;
-      const x = box.x1 - R * 0.2, y = box.top - R * 0.25;
-      const r2 = R * 0.34, x2 = box.x0 - r2 * 0.4, y2 = box.top - r2 * 0.2;
-      return {
-        svg: `<g style="color:${fg};paint-order:stroke" fill="currentColor" stroke="${bg}" stroke-width="2.4" stroke-linejoin="round">${sparkle(x, y, R)}${sparkle(x2, y2, r2)}</g>`,
-        box: { x0: x2 - r2, x1: x + R, top: y - R, base: box.base },
-      };
-    },
-  },
-  star: {
-    letter: { maxW: 26, maxH: 20, cx: 50, cy: 53 },
-    behind: fg => `<g transform="translate(50 52)" style="color:${fg}" fill="currentColor" stroke="currentColor" stroke-width="5" stroke-linejoin="round"><path d="${starPath(35, 0.52)}"/></g>`,
-    invert: true,
-  },
-};
-
-export const AVATAR_HATS = [
-  { id: "cap", label: "Capelo" },
-  { id: "crown", label: "Coroa" },
-  { id: "laurel", label: "Louro" },
-  { id: "compass", label: "Bússola" },
-  { id: "spark", label: "Brilho" },
-  { id: "star", label: "Estrela" },
-];
 export const AVATAR_SYMBOLS = [
   { id: "cap", label: "Capelo" },
   { id: "heart", label: "Coração" },
   { id: "crown", label: "Coroa" },
   { id: "star", label: "Estrela" },
-  { id: "spark", label: "Brilho" },
-  { id: "laurel", label: "Louro" },
-  { id: "compass", label: "Bússola" },
-  { id: "camera", label: "Câmera" },
-  { id: "note", label: "Música" },
+  { id: "diploma", label: "Diploma" },
+  { id: "trophy", label: "Troféu" },
+  { id: "wine", label: "Taça" },
+  { id: "medal", label: "Medalha" },
+  { id: "gem", label: "Joia" },
+  { id: "headphones", label: "Fones" },
+  { id: "polaroid", label: "Foto" },
 ];
+
+function drawing(id, fg, bg) {
+  const d = DRAWINGS[id] || DRAWINGS.cap;
+  const [x0, y0, x1, y1] = d.box;
+  const k = d.size / Math.max(x1 - x0, y1 - y0);
+  const tx = 50 - ((x0 + x1) / 2) * k, ty = 50 - ((y0 + y1) / 2) * k;
+  return `<g transform="translate(${n(tx)} ${n(ty)}) scale(${n(k)})" style="color:${fg}">${d.body(bg)}</g>`;
+}
+
+const n = v => Number(v).toFixed(2);
 
 export const DEFAULT_AVATAR = Object.freeze({ layout: "text", chars: 1, font: "classica", icon: "cap", fg: "creme", bg: "vinho" });
 
@@ -269,35 +164,21 @@ export function bestForeground(bgId) {
 }
 
 /**
- * HTML do ícone. cfg = { layout, chars, font, icon, fg, bg }; name = nome da pessoa (para as letras).
+ * HTML do ícone. cfg = { layout: "text" | "symbol", chars: 1 | 2, font, icon, fg, bg }; name = nome da pessoa (para as letras).
+ * Ícones salvos antes com "letra + desenho" (layout "hat") aparecem como letra.
  */
 export function avatarHtml(cfg = {}, name = "", extraClass = "") {
   const c = { ...DEFAULT_AVATAR, ...Object.fromEntries(Object.entries(cfg).filter(([, v]) => v != null)) };
   const fg = find(AVATAR_FGS, c.fg).hex;
   const bg = find(AVATAR_BGS, c.bg).hex;
   const font = find(AVATAR_FONTS, c.font);
-  const letters = avatarLetters(name, c.chars);
-  const two = letters.length > 1;
   let inner;
   if (c.layout === "symbol") {
-    inner = (SYMBOLS[c.icon] || SYMBOLS.cap)(fg, bg);
-  } else if (c.layout === "hat") {
-    const e = EMBLEMS[c.icon] || EMBLEMS.cap;
-    const L = e.letter;
-    const maxW = two ? L.maxW * 1.28 : L.maxW;
-    const maxH = two ? L.maxH * 0.86 : L.maxH;
-    const fitted = fitLetters(letters, font, { cx: L.cx, cy: L.cy, maxW, maxH }, e.invert ? bg : fg, e.halo ? bg : null);
-    let svg = (e.behind ? e.behind(fg) : "") + fitted.svg;
-    if (e.draw) {
-      const d = e.draw(fitted.box, fg, bg);
-      svg += d.svg;
-      const b = fitted.box;
-      const x0 = Math.min(b.x0, d.box.x0), x1 = Math.max(b.x1, d.box.x1), top = Math.min(b.top, d.box.top), base = Math.max(b.base, d.box.base);
-      svg = `<g transform="translate(${n(50 - (x0 + x1) / 2)} ${n(50 - (top + base) / 2)})">${svg}</g>`;
-    }
-    inner = svg;
+    inner = drawing(c.icon, fg, bg);
   } else {
-    inner = fitLetters(letters, font, { cx: 50, cy: 50, maxW: two ? 66 : 60, maxH: two ? 34 : 44, maxFs: 120 }, fg, null).svg;
+    const letters = avatarLetters(name, c.chars);
+    const two = letters.length > 1;
+    inner = fitLetters(letters, font, { cx: 50, cy: 50, maxW: two ? 68 : 60, maxH: two ? 36 : 48, maxFs: 120 }, fg, null).svg;
   }
   const data = escapeAttr(JSON.stringify({ c, name }));
   return `<span class="avatar ${extraClass}" data-av="${data}" style="background-color:${bg}"><svg viewBox="0 0 100 100" width="100%" height="100%" aria-hidden="true">${inner}</svg></span>`;

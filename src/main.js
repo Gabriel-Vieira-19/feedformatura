@@ -19,6 +19,7 @@ import { renderOnboarding } from "./views/onboarding.js";
 import { renderInstallGate } from "./views/installGate.js";
 import { isIos, isStandalone } from "./lib/push.js";
 import { Stream } from "./views/stream.js";
+import { avatarFromRow, avatarHtml } from "./ui/avatar.js";
 
 const NAME_KEY = "feed_display_name";
 const TURMA_KEY = "feed_turma";
@@ -251,6 +252,17 @@ function startApp(profile) {
     reloadTimer = window.setTimeout(refreshNow, 700);
   };
 
+  // quando alguém troca nome ou ícone, o banco atualiza todas as publicações dessa pessoa; aqui a tela acompanha
+  const patchAuthor = row => {
+    document.querySelectorAll(`article.print[data-id="${CSS.escape(String(row.id))}"] .author`).forEach(author => {
+      const fresh = avatarHtml(avatarFromRow(row), row.display_name, "is-post");
+      const old = author.querySelector(".avatar");
+      if (old && old.getAttribute("data-av") !== new DOMParser().parseFromString(fresh, "text/html").body.firstElementChild.getAttribute("data-av")) old.outerHTML = fresh;
+      const nameEl = author.querySelector("strong");
+      if (nameEl && row.display_name && nameEl.textContent !== row.display_name) nameEl.textContent = row.display_name;
+    });
+  };
+
   subscribeToPhotoChanges(payload => {
     const row = payload.new;
     if (payload.eventType === "INSERT") {
@@ -262,6 +274,7 @@ function startApp(profile) {
       feed.syncLikes(row.id, Number(row.likes_count || 0));
       state.mine?.syncLikes(row.id, Number(row.likes_count || 0));
       if (row.user_id === state.profile.id) refreshLikeDotSoon();
+      patchAuthor(row); // nome ou ícone novo do autor aparece na hora, sem recarregar
     }
   });
 

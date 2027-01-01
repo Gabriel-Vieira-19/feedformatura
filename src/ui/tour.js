@@ -19,7 +19,7 @@ const steps = [
   { title: "Câmera", text: "Toque neste botão com o capelo para tirar fotos, gravar vídeos de até 30 segundos e boomerangs, com filtros. Nas fotos e boomerangs você ainda pode adicionar uma música. Com pouca luz, ligue o flash (raio) ou use o botão Nativa, que abre a câmera do celular. Pode tirar com o celular deitado também.", target: "[data-open-camera]" },
   { title: "Colagens", text: "Monte uma colagem com várias fotos. Você tira na hora ou usa fotos que já tirou aqui no app.", target: '[data-tab="collage"]' },
   { title: "Meus cliques", text: "Suas publicações e seus rascunhos ficam aqui. Dá para guardar uma foto sem publicar e postar depois.", target: '[data-tab="mine"]' },
-  { title: "Perfil", text: "Troque seu nome, veja suas curtidas e escolha quais avisos quer receber.", target: "[data-tab-profile]" },
+  { title: "Perfil", text: "Troque seu nome, edite seu ícone (uma inicial, duas ou um desenho, com a fonte e as cores que quiser, e ele muda em todas as suas publicações), veja suas curtidas e escolha quais avisos quer receber.", target: "[data-tab-profile]" },
   { title: "Dúvidas?", text: "Toque no botão de interrogação no topo a qualquer hora para ver o passo a passo completo.", target: "[data-help]" },
 ];
 
