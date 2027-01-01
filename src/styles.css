@@ -456,6 +456,13 @@ input[type="range"] { width: 100%; accent-color: var(--color-balada); min-height
 .music-meta { display: grid; min-width: 0; }
 .music-meta strong, .music-meta small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .music-meta small { color: var(--color-neblina); }
+.music-artist { display: block; max-width: 100%; padding: 0; border: 0; background: none; color: var(--color-neblina); font: inherit; font-size: .85em; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.music-artist:active { color: var(--color-balada); text-decoration: underline; }
+.music-tabs { display: flex; gap: .45rem; overflow-x: auto; padding-bottom: .2rem; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+.music-tabs::-webkit-scrollbar { display: none; }
+.music-tab { flex: none; padding: .42rem .85rem; border: 1px solid rgba(244,226,207,.3); border-radius: 999px; background: none; color: var(--color-neblina); font-weight: 600; white-space: nowrap; }
+.music-tab[aria-selected="true"] { background: var(--color-balada); border-color: var(--color-balada); color: #230209; }
+.music-list .btn-block { margin-top: .2rem; }
 .music-use { padding: .45rem .9rem; min-height: 0; }
 .music-chip { display: flex; align-items: center; gap: .6rem; width: 100%; padding: .5rem .7rem; border: 1px solid rgba(244,226,207,.22); border-radius: 14px; background: rgba(244,226,207,.07); color: var(--color-flash); text-align: left; }
 .music-chip img { width: 2.2rem; height: 2.2rem; border-radius: 8px; object-fit: cover; }

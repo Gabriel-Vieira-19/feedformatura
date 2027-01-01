@@ -10,9 +10,22 @@ async function api(path) {
   return data;
 }
 
-export async function searchMusic(query) {
-  const data = await api(`/api/media?music=1&q=${encodeURIComponent(query)}`);
-  return data.tracks || [];
+/** Busca por nome de música ou artista. `index` pede a página seguinte; `next` vem preenchido se ainda há mais. */
+export async function searchMusic(query, index = 0) {
+  const data = await api(`/api/media?music=1&q=${encodeURIComponent(query)}&index=${index}`);
+  return { tracks: data.tracks || [], next: data.next ?? null };
+}
+
+export async function musicSections() {
+  return (await api("/api/media?music=1&sections=1")).sections || [];
+}
+
+export async function sectionTracks(key) {
+  return (await api(`/api/media?music=1&section=${encodeURIComponent(key)}`)).tracks || [];
+}
+
+export async function artistTracks(artistId) {
+  return (await api(`/api/media?music=1&artist=${encodeURIComponent(artistId)}`)).tracks || [];
 }
 
 const audio = typeof Audio !== "undefined" ? new Audio() : null;
