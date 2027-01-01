@@ -61,12 +61,13 @@ export function openCollageEditor(layout, { getUserId = () => null, onPublished 
     <div class="collage-bottom">
       <div class="rail" role="group" aria-label="Cor da colagem">${themes.map(t => `<button class="chip" type="button" data-theme="${t.id}" aria-pressed="${t.id === themeId}"><span class="chip-thumb" style="background:${t.bg}"></span><span>${t.label}</span></button>`).join("")}</div>
       <div class="adjust-bar" data-adjust hidden>
-        <p>Arraste a foto para posicionar o rosto. Use dois dedos ou a barra para aproximar.</p>
+        <p>Arraste a foto para posicionar o rosto. Use dois dedos ou a barra para aproximar. Toque em outra foto para ajustá-la.</p>
         <input class="adjust-zoom" type="range" min="1" max="3" step="0.01" value="1" aria-label="Aproximar a foto" data-zoom />
         <div class="two-cols">
           <button class="btn btn-ghost" type="button" data-center>Centralizar no rosto</button>
           <button class="btn btn-primary" type="button" data-done>Pronto</button>
         </div>
+        <button class="btn btn-ghost btn-block" type="button" data-swap>Trocar ou tirar esta foto</button>
       </div>
       <div class="upload-info" data-info hidden><strong data-label>Preparando</strong><div class="progress"><div data-bar></div></div></div>
       <div class="review-actions">
@@ -178,7 +179,9 @@ export function openCollageEditor(layout, { getUserId = () => null, onPublished 
       redraw();
       // centraliza no rosto assim que o rastreador responder (a colagem já aparece com o recorte padrão)
       autoFrame(bitmap, layout.slots[index]).then(frame => {
-        if (photos[index] === bitmap) { frames[index] = frame; redraw(); syncAdjust(); }
+        if (photos[index] !== bitmap) return;
+        frames[index] = frame; redraw(); syncAdjust();
+        if (frame.zoom === 1 && frame.cx === DEFAULT_FRAME.cx && frame.cy === DEFAULT_FRAME.cy) toast("Não achei o rosto nessa foto. Toque nela para ajustar.", "info");
       });
     } catch {
       toast("Não foi possível usar essa foto. Tente de novo.", "error");
@@ -324,12 +327,15 @@ export function openCollageEditor(layout, { getUserId = () => null, onPublished 
     if (frame.zoom === 1 && frame.cy === DEFAULT_FRAME.cy && frame.cx === DEFAULT_FRAME.cx) toast("Não encontrei um rosto nessa foto. Arraste para ajustar.", "info");
   });
 
+  // toque numa foto já colocada abre direto o ajuste do rosto; quadro vazio abre a escolha da foto
   board.addEventListener("click", event => {
-    if (adjusting !== -1) return;
     const rect = board.getBoundingClientRect();
     const index = hitSlot(layout, event.clientX - rect.left, event.clientY - rect.top, rect.width);
-    if (index !== -1) chooseSource(index);
+    if (index === -1 || index === adjusting) return;
+    if (photos[index]) startAdjust(index);
+    else { if (adjusting !== -1) stopAdjust(); chooseSource(index); }
   });
+  root.querySelector("[data-swap]").addEventListener("click", () => { const index = adjusting; stopAdjust(); if (index !== -1) chooseSource(index); });
 
   root.querySelectorAll("[data-theme]").forEach(button => button.addEventListener("click", () => {
     themeId = button.dataset.theme;

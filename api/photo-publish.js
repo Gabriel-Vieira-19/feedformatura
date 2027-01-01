@@ -20,7 +20,7 @@ function verifyFile(file, { userId, uploadGroupId, kind, folderId }) {
   );
 }
 
-const PUBLIC_FIELDS = "id,user_id,display_name,original_name,mime_type,size_bytes,width,height,likes_count,created_at,media_type,duration_ms,avatar_icon,avatar_color,avatar_layout,avatar_chars,avatar_font,avatar_fg,music_id,music_title,music_artist,music_cover";
+const PUBLIC_FIELDS = "id,user_id,display_name,original_name,mime_type,size_bytes,width,height,likes_count,created_at,media_type,duration_ms,avatar_icon,avatar_color,avatar_layout,avatar_chars,avatar_font,avatar_fg,music_id,music_title,music_artist,music_cover,music_style";
 
 export default async function handler(req, res) {
   if (req.method !== "POST") return methodNotAllowed(res, ["POST"]);
@@ -42,8 +42,8 @@ export default async function handler(req, res) {
     const cut = (v, n) => String(v || "").slice(0, n) || null;
     const musicCover = cut(m?.cover, 500);
     const music = musicId
-      ? { music_id: musicId, music_title: cut(m.title, 200), music_artist: cut(m.artist, 200), music_cover: /^https:\/\/[a-z0-9.-]*dzcdn\.net\//i.test(musicCover || "") ? musicCover : null }
-      : { music_id: null, music_title: null, music_artist: null, music_cover: null };
+      ? { music_id: musicId, music_title: cut(m.title, 200), music_artist: cut(m.artist, 200), music_style: ["cover", "bar", "sound"].includes(m?.style) ? m.style : "cover", music_cover: /^https:\/\/[a-z0-9.-]*dzcdn\.net\//i.test(musicCover || "") ? musicCover : null }
+      : { music_id: null, music_title: null, music_artist: null, music_cover: null, music_style: "cover" };
     if (!isUuid(uploadGroupId) || !originalFileId || !previewFileId) {
       const error = new Error("Dados da publicação inválidos."); error.statusCode = 400; throw error;
     }

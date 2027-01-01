@@ -1,6 +1,7 @@
 import { config } from "../config.js";
 import { avatarFromRow, avatarHtml } from "../ui/avatar.js";
 import { onMusicChange, playingMusicId, toggleMusic } from "../lib/music.js";
+import { musicChipButton } from "../ui/musicChip.js";
 import { fetchFeed, setLike } from "../lib/supabase.js";
 import { downloadOriginal, publishCapture } from "../lib/drive.js";
 import { deleteDraft, listDrafts } from "../lib/drafts.js";
@@ -325,9 +326,7 @@ export class Stream {
     const download = this.mode === "mine"
       ? `<button class="icon-btn" type="button" data-download="${photo.id}" aria-label="Baixar o original">${icons.download.replace("<svg", '<svg fill="none" stroke="currentColor" stroke-width="1.9"')}</button>`
       : "";
-    const musicChip = photo.music_id
-      ? `<button class="music-chip" type="button" data-music="${photo.music_id}" aria-pressed="${playingMusicId() === photo.music_id}" aria-label="Tocar a música ${escapeHtml(photo.music_title || "")}">${photo.music_cover ? `<img src="${escapeHtml(photo.music_cover)}" alt="" loading="lazy" />` : ""}<span class="music-meta"><strong>♪ ${escapeHtml(photo.music_title || "Música")}</strong><small>${escapeHtml(photo.music_artist || "")}</small></span></button>`
-      : "";
+    const musicChip = photo.music_id ? musicChipButton(photo, playingMusicId() === photo.music_id) : "";
     return `
       <article class="print" data-id="${photo.id}">
         <div class="print-media" style="aspect-ratio:${cardRatio}">${media}</div>

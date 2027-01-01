@@ -1,6 +1,7 @@
 import { filtrosConfig, getEnabledEffects } from "../camera/filtrosConfig.js";
 import { openMusicPicker } from "../ui/musicPicker.js";
 import { stopMusic } from "../lib/music.js";
+import { MUSIC_STYLES, musicChipInner, normalizeMusicStyle } from "../ui/musicChip.js";
 import { config } from "../config.js";
 import { publishCapture } from "../lib/drive.js";
 import { saveDraft } from "../lib/drafts.js";
@@ -502,9 +503,12 @@ export async function openCamera({ restore = null, onPublished = () => {}, onSav
     const slot = stageEl.querySelector("[data-music-slot]");
     if (!slot || !capture) return;
     const music = capture.music;
+    const style = normalizeMusicStyle(music?.style);
     slot.innerHTML = music
-      ? `<div class="music-chip"><img src="${escapeHtml(music.cover)}" alt="" /><span class="music-meta"><strong>${escapeHtml(music.title)}</strong><small>${escapeHtml(music.artist)}</small></span><button class="music-remove" type="button" data-music-remove aria-label="Tirar a música">✕</button></div>`
+      ? `<div class="music-edit"><div class="music-chip is-${style}">${musicChipInner(music, style)}<button class="music-remove" type="button" data-music-remove aria-label="Tirar a música">✕</button></div>
+         <div class="music-styles" role="radiogroup" aria-label="Como a música aparece na publicação">${MUSIC_STYLES.map(o => `<button type="button" role="radio" data-music-style="${o.id}" aria-checked="${o.id === style}">${o.label}</button>`).join("")}</div></div>`
       : `<button class="music-add" type="button" data-music-add>♪ Música</button>`;
+    slot.querySelectorAll("[data-music-style]").forEach(b => b.addEventListener("click", () => { capture.music = { ...capture.music, style: b.dataset.musicStyle }; renderMusicSlot(); }));
     slot.querySelector("[data-music-add]")?.addEventListener("click", () => openMusicPicker(root, { onPick: track => { capture.music = track; renderMusicSlot(); } }));
     slot.querySelector("[data-music-remove]")?.addEventListener("click", () => { capture.music = null; renderMusicSlot(); });
   }
