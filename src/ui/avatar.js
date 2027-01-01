@@ -27,32 +27,94 @@ export const AVATAR_FGS = [
 
 // cap = altura da letra maiúscula em relação ao tamanho da fonte (para centralizar na vertical)
 export const AVATAR_FONTS = [
-  { id: "classica", label: "Clássica", css: "'Fraunces', Georgia, serif", weight: 700, style: "italic", cap: 0.7 },
-  { id: "elegante", label: "Elegante", css: "'Playfair Display', Georgia, serif", weight: 700, style: "normal", cap: 0.7 },
-  { id: "moderna", label: "Moderna", css: "'Hanken Grotesk', system-ui, sans-serif", weight: 800, style: "normal", cap: 0.72 },
-  { id: "manuscrita", label: "Manuscrita", css: "'Dancing Script', cursive", weight: 700, style: "normal", cap: 0.62 },
+  { id: "classica", label: "Clássica", css: "'Cinzel', 'Trajan Pro', Georgia, serif", weight: 700, style: "normal", cap: 0.7 },
+  { id: "elegante", label: "Elegante", css: "'Playfair Display', Georgia, serif", weight: 800, style: "italic", cap: 0.708 },
+  { id: "editorial", label: "Editorial", css: "'DM Serif Display', Georgia, serif", weight: 400, style: "normal", cap: 0.7 },
+  { id: "moderna", label: "Moderna", css: "'Montserrat', system-ui, sans-serif", weight: 800, style: "normal", cap: 0.7 },
+  { id: "destaque", label: "Destaque", css: "'Abril Fatface', Georgia, serif", weight: 400, style: "normal", cap: 0.7 },
+  { id: "manuscrita", label: "Manuscrita", css: "'Dancing Script', cursive", weight: 700, style: "normal", cap: 0.6 },
   { id: "impacto", label: "Impacto", css: "'Bebas Neue', Impact, sans-serif", weight: 400, style: "normal", cap: 0.7 },
 ];
 
-const stroke = 'fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"';
+/* ---------- desenhos (tudo em uma caixa de 100x100, centrado em 50,50) ---------- */
 
-// Símbolos inteiros (estilo "Símbolo"), desenhados em 24x24.
-export const AVATAR_SYMBOLS = [
-  { id: "cap", label: "Capelo", body: '<path d="M12 4 2 9l10 5 10-5-10-5Z" fill="currentColor"/><path d="M6 11.5V16c0 1.4 2.7 3 6 3s6-1.6 6-3v-4.5" ' + stroke + '/><path d="M21 9.5V15" ' + stroke + '/>' },
-  { id: "crown", label: "Coroa", body: '<path d="m3 8 4.5 4L12 5l4.5 7L21 8l-2 11H5L3 8Z" fill="currentColor"/>' },
-  { id: "star", label: "Estrela", body: '<path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9L12 3Z" fill="currentColor"/>' },
-  { id: "spark", label: "Brilho", body: '<path d="M12 3c.6 4.8 2.2 6.4 7 7-4.8.6-6.4 2.2-7 7-.6-4.8-2.2-6.4-7-7 4.8-.6 6.4-2.2 7-7Z" fill="currentColor"/><path d="M19 16v4M17 18h4" ' + stroke + '/>' },
-  { id: "heart", label: "Coração", body: '<path d="M12 20s-7.5-4.6-9-9.3C2 7.5 4 5 6.8 5c1.9 0 3.2 1 5.2 3 2-2 3.3-3 5.2-3C20 5 22 7.5 21 10.7 19.5 15.4 12 20 12 20Z" fill="currentColor"/>' },
-  { id: "camera", label: "Câmera", body: '<path d="M4 8h3l1.5-2h7L17 8h3v11H4V8Z" ' + stroke + '/><circle cx="12" cy="13" r="3.5" ' + stroke + '/>' },
-  { id: "note", label: "Música", body: '<path d="M9 18V6l10-2v12" ' + stroke + '/><circle cx="6.5" cy="18" r="2.5" fill="currentColor"/><circle cx="16.5" cy="16" r="2.5" fill="currentColor"/>' },
-];
+// brilho de 4 pontas centrado em (x, y) com raio r
+const sparkle = (x, y, r) => {
+  const n = v => v.toFixed(2);
+  const k = r * 0.1;
+  return `<path d="M${n(x)} ${n(y - r)}Q${n(x + k)} ${n(y - k)} ${n(x + r)} ${n(y)}Q${n(x + k)} ${n(y + k)} ${n(x)} ${n(y + r)}Q${n(x - k)} ${n(y + k)} ${n(x - r)} ${n(y)}Q${n(x - k)} ${n(y - k)} ${n(x)} ${n(y - r)}Z"/>`;
+};
 
-// Chapéus para a letra "vestir" (desenhados em 24x24, apoiados na base de cada desenho).
+// folhas de louro: um ramo de cada lado, abrindo em volta do centro
+function laurel(R = 36, cx = 50, cy = 50) {
+  let out = "";
+  for (const side of [-1, 1]) {
+    for (let i = 0; i < 7; i += 1) {
+      const a = i / 6;
+      const deg = 222 + a * 104;
+      const theta = deg * Math.PI / 180;
+      const x = cx - side * R * Math.sin(theta);
+      const y = cy - R * Math.cos(theta);
+      const rot = -side * (deg - 270) + side * 24;
+      const k = 1 - a * 0.3;
+      out += `<ellipse cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" rx="${(3.4 * k).toFixed(1)}" ry="${(8 * k).toFixed(1)}" transform="rotate(${rot.toFixed(1)} ${x.toFixed(1)} ${y.toFixed(1)})"/>`;
+    }
+  }
+  return `<g>${out}</g>`;
+}
+
+const capShape = (bg, scale = 1) => `<g transform="scale(${scale})" fill="currentColor" stroke="${bg}" stroke-width="2.6" stroke-linejoin="round" style="paint-order:stroke">
+  <path d="M-15 2V11Q0 19 15 11V2Z"/>
+  <path d="M-28-3 0-15 28-3 0 10Z"/>
+  <path d="M-21 0Q-25 6-24.5 11" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" style="paint-order:normal"/>
+  <path d="M-28.5 11h8l2 15h-12Z"/><circle cx="-24.5" cy="10.5" r="2.6"/>
+</g>`;
+
+const crownShape = (bg, scale = 1) => `<g transform="scale(${scale})" fill="currentColor" stroke="${bg}" stroke-width="2.6" stroke-linejoin="round" style="paint-order:stroke">
+  <path d="M-22 9-26-9-12-1 0-15 12-1 26-9 22 9Z"/>
+  <path d="M-27 14Q0 25 27 14" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" style="paint-order:normal"/>
+  <g stroke="none">${sparkle(-26, -12, 4.2)}${sparkle(0, -19, 4.8)}${sparkle(26, -12, 4.2)}</g>
+</g>`;
+
+const compassShape = () => `<g fill="currentColor"><path d="M0-46 6-6 46 0 6 6 0 46-6 6-46 0-6-6Z"/>${sparkle(-34, -29, 8)}${sparkle(34, 31, 8)}</g>`;
+
+/** Letra "vestindo" o emblema: letra e desenho se encaixam, com um recorte na cor do fundo no cruzamento. */
+const EMBLEMS = {
+  cap:     { letter: [55, 63, 46], draw: (bg, fg) => `<g transform="translate(44 34) rotate(-13)" style="color:${fg}">${capShape(bg, 1)}</g>` },
+  crown:   { letter: [49, 64, 44], draw: (bg, fg) => `<g transform="translate(56 33) rotate(9)" style="color:${fg}">${crownShape(bg, 0.96)}</g>` },
+  compass: { letter: [50, 50, 42], halo: true, behind: (bg, fg) => `<g transform="translate(50 50) scale(.9)" style="color:${fg}">${compassShape()}</g>` },
+  spark:   { letter: [46, 58, 46], draw: (bg, fg) => `<g style="color:${fg};paint-order:stroke" fill="currentColor" stroke="${bg}" stroke-width="2.4">${sparkle(72, 30, 17)}${sparkle(26, 22, 6.5)}${sparkle(79, 70, 5)}</g>` },
+  laurel:  { letter: [50, 51, 38], behind: (bg, fg) => `<g style="color:${fg}" fill="currentColor">${laurel(36)}</g>` },
+};
+
+/** Símbolos inteiros (estilo "Símbolo"), já centrados. */
+const SYMBOLS = {
+  cap:     fg => `<g transform="translate(50 45) rotate(-8) scale(1.5)" style="color:${fg}">${capShape("transparent")}</g>`,
+  crown:   fg => `<g transform="translate(50 52) scale(1.55)" style="color:${fg}">${crownShape("transparent")}</g>`,
+  compass: fg => `<g transform="translate(50 50) scale(.95)" style="color:${fg}">${compassShape()}</g>`,
+  spark:   fg => `<g style="color:${fg}" fill="currentColor">${sparkle(50, 50, 32)}${sparkle(77, 25, 10)}${sparkle(24, 76, 8)}</g>`,
+  laurel:  fg => `<g style="color:${fg}" fill="currentColor">${laurel(36)}${sparkle(50, 50, 15)}</g>`,
+  heart:   fg => `<g transform="translate(19 20) scale(2.6)" style="color:${fg}"><path fill="currentColor" d="M12 20s-7.5-4.6-9-9.3C2 7.5 4 5 6.8 5c1.9 0 3.2 1 5.2 3 2-2 3.3-3 5.2-3C20 5 22 7.5 21 10.7 19.5 15.4 12 20 12 20Z"/></g>`,
+  camera:  fg => `<g transform="translate(19 19) scale(2.6)" style="color:${fg}" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l1.5-2h7L17 8h3v11H4V8Z"/><circle cx="12" cy="13" r="3.5"/></g>`,
+  note:    fg => `<g transform="translate(19 19) scale(2.6)" style="color:${fg}"><path d="M9 18V6l10-2v12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><circle cx="6.5" cy="18" r="2.5" fill="currentColor"/><circle cx="16.5" cy="16" r="2.5" fill="currentColor"/></g>`,
+};
+
 export const AVATAR_HATS = [
-  { id: "cap", label: "Capelo", body: '<path d="M12 5 1.500 10 12 15l10.500-5L12 5Z" fill="currentColor"/><path d="M6.500 12.200V16c0 1.200 2.400 2.200 5.500 2.200s5.500-1 5.500-2.200v-3.800" ' + stroke + '/><path d="M22 10v6.500" ' + stroke + '/><circle cx="22" cy="17.500" r="1.200" fill="currentColor"/>' },
-  { id: "crown", label: "Coroa", body: '<path d="M3 18 1.800 7l5.200 4.200L12 4l5 7.200L22.200 7 21 18H3Z" fill="currentColor"/>' },
-  { id: "spark", label: "Brilho", body: '<path d="M12 3c.6 4.800 2.200 6.400 7 7-4.800.6-6.400 2.200-7 7-.6-4.800-2.200-6.400-7-7 4.800-.6 6.400-2.200 7-7Z" fill="currentColor"/>' },
-  { id: "star", label: "Estrela", body: '<path d="m12 3 2.700 5.600 6.100.9-4.400 4.300 1 6.100L12 17l-5.400 2.900 1-6.100L3.200 9.500l6.100-.9L12 3Z" fill="currentColor"/>' },
+  { id: "cap", label: "Capelo" },
+  { id: "crown", label: "Coroa" },
+  { id: "compass", label: "Bússola" },
+  { id: "spark", label: "Brilho" },
+  { id: "laurel", label: "Louro" },
+];
+export const AVATAR_SYMBOLS = [
+  { id: "cap", label: "Capelo" },
+  { id: "crown", label: "Coroa" },
+  { id: "compass", label: "Bússola" },
+  { id: "spark", label: "Brilho" },
+  { id: "laurel", label: "Louro" },
+  { id: "heart", label: "Coração" },
+  { id: "camera", label: "Câmera" },
+  { id: "note", label: "Música" },
 ];
 
 export const DEFAULT_AVATAR = Object.freeze({ layout: "text", chars: 1, font: "classica", icon: "cap", fg: "creme", bg: "vinho" });
@@ -94,23 +156,22 @@ export function avatarHtml(cfg = {}, name = "", extraClass = "") {
   const fg = find(AVATAR_FGS, c.fg).hex;
   const bg = find(AVATAR_BGS, c.bg).hex;
   const font = find(AVATAR_FONTS, c.font);
-  let inner = "";
-  const textAt = (cy, size) => {
-    const letters = avatarLetters(name, c.chars);
+  const letters = avatarLetters(name, c.chars);
+  const text = (cx, cy, size, halo) => {
     const fs = letters.length > 1 ? size * 0.76 : size;
     const y = cy + (fs * font.cap) / 2;
-    const spacing = letters.length > 1 ? -1 : 0;
-    return `<text x="50" y="${y.toFixed(1)}" text-anchor="middle" fill="${fg}" style="font-family:${font.css};font-weight:${font.weight};font-style:${font.style};font-size:${fs.toFixed(1)}px;letter-spacing:${spacing}px">${letters}</text>`;
+    const stroke = halo ? ` stroke="${bg}" stroke-width="5" stroke-linejoin="round" paint-order="stroke"` : "";
+    return `<text x="${cx}" y="${y.toFixed(1)}" text-anchor="middle" fill="${fg}"${stroke} style="font-family:${font.css};font-weight:${font.weight};font-style:${font.style};font-size:${fs.toFixed(1)}px">${letters}</text>`;
   };
+  let inner;
   if (c.layout === "symbol") {
-    const s = find(AVATAR_SYMBOLS, c.icon);
-    inner = `<g transform="translate(24 24) scale(2.0)" style="color:${fg}">${s.body}</g>`;
+    inner = (SYMBOLS[c.icon] || SYMBOLS.cap)(fg);
   } else if (c.layout === "hat") {
-    const h = find(AVATAR_HATS, c.icon);
-    inner = `<g transform="translate(26 8) rotate(-9 24 24) scale(2.0)" style="color:${fg}" opacity="1">${h.body}</g>${textAt(63, 46)}`;
-    // o chapéu fica acima da letra, levemente inclinado
+    const e = EMBLEMS[c.icon] || EMBLEMS.cap;
+    const [lx, ly, ls] = e.letter;
+    inner = (e.behind ? e.behind(bg, fg) : "") + text(lx, ly, ls, Boolean(e.halo)) + (e.draw ? e.draw(bg, fg) : "");
   } else {
-    inner = textAt(50, 56);
+    inner = text(50, 50, 58, false);
   }
   return `<span class="avatar ${extraClass}" style="background-color:${bg}"><svg viewBox="0 0 100 100" width="100%" height="100%" aria-hidden="true">${inner}</svg></span>`;
 }
