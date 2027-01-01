@@ -168,9 +168,9 @@ const EMBLEMS = {
   cap: {
     letter: { maxW: 44, maxH: 38, cx: 52, cy: 62 },
     draw(box, fg, bg) {
-      const Wt = Math.min(52, Math.max(34, box.w * 0.98));
+      const Wt = Math.min(54, Math.max(38, box.w * 1.08));
       const k = Wt / CAP.w;
-      const x = box.x0 + box.w * 0.46, y = box.top + 0.2 * box.h - 14.5 * k;
+      const x = box.x0 + box.w * 0.46, y = box.top + 0.3 * box.h - 14.5 * k;
       return {
         svg: `<g transform="translate(${n(x)} ${n(y)}) rotate(-13) scale(${n(k)})" style="color:${fg}">${CAP.body(bg)}</g>`,
         box: { x0: x - Wt / 2 - 2, x1: x + Wt / 2 + 3, top: y - 12 * k, base: y + 16 * k },
@@ -180,10 +180,11 @@ const EMBLEMS = {
   crown: {
     letter: { maxW: 44, maxH: 36, cx: 50, cy: 64 },
     draw(box, fg, bg) {
-      const Wt = Math.min(46, Math.max(30, box.w * 0.92));
-      const k = Wt / 20, x = box.cx + box.w * 0.04, y = box.top + 0.12 * box.h - 8 * k;
+      const Wt = Math.min(42, Math.max(30, box.w * 0.85));
+      const k = Wt / 20, x = box.cx + box.w * 0.03, y = box.top + 0.22 * box.h - 7.5 * k;
+      // coroa + faixa separada por um respiro; o recorte na cor do fundo separa do texto
       return {
-        svg: `<g transform="translate(${n(x)} ${n(y)}) rotate(7) scale(${n(k)}) translate(-12 -10.5)" style="color:${fg};paint-order:stroke" fill="currentColor" stroke="${bg}" stroke-width="${n(2.4 / k)}" stroke-linejoin="round"><path d="${P.crown}"/></g>`,
+        svg: `<g transform="translate(${n(x)} ${n(y)}) rotate(6) scale(${n(k)}) translate(-12 -10.5)" style="color:${fg};paint-order:stroke" fill="currentColor" stroke="${bg}" stroke-width="${n(2.4 / k)}" stroke-linejoin="round"><path d="${P.crown}"/></g>`,
         box: { x0: x - Wt / 2, x1: x + Wt / 2, top: y - 8 * k, base: y + 8 * k },
       };
     },
@@ -198,13 +199,14 @@ const EMBLEMS = {
     halo: true,
   },
   spark: {
-    letter: { maxW: 44, maxH: 40, cx: 46, cy: 58 },
+    letter: { maxW: 44, maxH: 38, cx: 47, cy: 60 },
     draw(box, fg, bg) {
-      const R = box.h * 0.62;
-      const x = box.x1 - R * 0.10, y = box.top + R * 0.05;
+      const R = box.h * 0.46;
+      const x = box.x1 - R * 0.2, y = box.top - R * 0.25;
+      const r2 = R * 0.34, x2 = box.x0 - r2 * 0.4, y2 = box.top - r2 * 0.2;
       return {
-        svg: `<g style="color:${fg};paint-order:stroke" fill="currentColor" stroke="${bg}" stroke-width="2.6" stroke-linejoin="round">${sparkle(x, y, R)}${sparkle(box.x0 - R * 0.05, box.top - R * 0.45, R * 0.36)}</g>`,
-        box: { x0: box.x0 - R * 0.4, x1: x + R, top: y - R, base: box.base },
+        svg: `<g style="color:${fg};paint-order:stroke" fill="currentColor" stroke="${bg}" stroke-width="2.4" stroke-linejoin="round">${sparkle(x, y, R)}${sparkle(x2, y2, r2)}</g>`,
+        box: { x0: x2 - r2, x1: x + R, top: y - R, base: box.base },
       };
     },
   },
