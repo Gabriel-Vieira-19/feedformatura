@@ -1,7 +1,7 @@
 import { config } from "../config.js";
 import { avatarFromRow, avatarHtml } from "../ui/avatar.js";
 import { onMusicChange, playingMusicId, toggleMusic } from "../lib/music.js";
-import { musicChipButton } from "../ui/musicChip.js";
+import { musicLayerHtml } from "../ui/musicChip.js";
 import { fetchFeed, setLike } from "../lib/supabase.js";
 import { downloadOriginal, publishCapture } from "../lib/drive.js";
 import { deleteDraft, listDrafts } from "../lib/drafts.js";
@@ -326,11 +326,10 @@ export class Stream {
     const download = this.mode === "mine"
       ? `<button class="icon-btn" type="button" data-download="${photo.id}" aria-label="Baixar o original">${icons.download.replace("<svg", '<svg fill="none" stroke="currentColor" stroke-width="1.9"')}</button>`
       : "";
-    const musicChip = photo.music_id ? musicChipButton(photo, playingMusicId() === photo.music_id) : "";
+    const musicChip = photo.music_id ? musicLayerHtml(photo, playingMusicId() === photo.music_id, ratio) : "";
     return `
       <article class="print" data-id="${photo.id}">
-        <div class="print-media" style="aspect-ratio:${cardRatio}">${media}</div>
-        ${musicChip}
+        <div class="print-media" style="aspect-ratio:${cardRatio}">${media}${musicChip}</div>
         <div class="print-caption">
           <div class="author">${avatarHtml(avatarFromRow(photo), photo.display_name, "is-post")}<span class="author-text"><strong>${escapeHtml(photo.display_name)}</strong><small>${formatRelativeTime(photo.created_at)}</small></span></div>
         </div>

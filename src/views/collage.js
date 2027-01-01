@@ -1,6 +1,10 @@
 import { layouts, themes, getLayout } from "../collage/layouts.js";
 import { collageToBlob, drawCollage, hitSlot, loadBitmap } from "../collage/compose.js";
 import { DEFAULT_FRAME, autoFrame, cropSize } from "../collage/faceFrame.js";
+import { openMusicPicker } from "../ui/musicPicker.js";
+import { stopMusic } from "../lib/music.js";
+import { MUSIC_STYLES, musicChipInner, normalizeMusicStyle } from "../ui/musicChip.js";
+import { enableMusicDrag } from "../ui/musicDrag.js";
 import { publishCapture } from "../lib/drive.js";
 import { beginEarly } from "../camera/earlyStream.js";
 import { requestMotionPermission } from "../camera/orientation.js";
@@ -45,6 +49,7 @@ export function openCollageEditor(layout, { getUserId = () => null, onPublished 
   let selected = 0;
   let busy = false;
   let cameraOpen = false;
+  let music = null; // { id, title, artist, cover, style, x, y }
 
   const root = document.createElement("div");
   root.className = "collage-editor";
@@ -57,8 +62,9 @@ export function openCollageEditor(layout, { getUserId = () => null, onPublished 
       <strong class="collage-title">${escapeHtml(layout.label)}</strong>
       <span style="width:2.9rem"></span>
     </div>
-    <div class="collage-stage" data-stage><canvas data-board></canvas></div>
+    <div class="collage-stage" data-stage><canvas data-board></canvas><div class="music-layer-edit" data-music-layer hidden></div></div>
     <div class="collage-bottom">
+      <div class="music-row" data-music-row></div>
       <div class="rail" role="group" aria-label="Cor da colagem">${themes.map(t => `<button class="chip" type="button" data-theme="${t.id}" aria-pressed="${t.id === themeId}"><span class="chip-thumb" style="background:${t.bg}"></span><span>${t.label}</span></button>`).join("")}</div>
       <div class="adjust-bar" data-adjust hidden>
         <p>Arraste a foto para posicionar o rosto. Use dois dedos ou a barra para aproximar. Toque em outra foto para ajustá-la.</p>
@@ -99,8 +105,14 @@ export function openCollageEditor(layout, { getUserId = () => null, onPublished 
     board.style.height = `${cssH}px`;
     board.width = Math.round(cssW * ratio);
     board.height = Math.round(cssH * ratio);
+    const layer = root.querySelector("[data-music-layer]");
+    if (layer) { layer.style.width = `${cssW}px`; layer.style.height = `${cssH}px`; }
     redraw();
   }
+
+  // a área de baixo muda de altura (ajuste do rosto, música): a colagem se refaz para caber sem sobrepor nada
+  const stageObserver = typeof ResizeObserver !== "undefined" ? new ResizeObserver(() => fit()) : null;
+  stageObserver?.observe(stage);
 
   function redraw() {
     ctx.clearRect(0, 0, board.width, board.height);
@@ -232,6 +244,34 @@ export function openCollageEditor(layout, { getUserId = () => null, onPublished 
   const adjustBar = root.querySelector("[data-adjust]");
   const zoomInput = root.querySelector("[data-zoom]");
   const actionsBox = root.querySelector(".review-actions");
+  const railBox = root.querySelector(".rail");
+  const musicRow = root.querySelector("[data-music-row]");
+  const musicLayer = root.querySelector("[data-music-layer]");
+
+  /* ---------- música da colagem ---------- */
+  function renderMusic() {
+    const style = normalizeMusicStyle(music?.style);
+    musicRow.innerHTML = music
+      ? `<div class="music-styles" role="radiogroup" aria-label="Como a música aparece na publicação">${MUSIC_STYLES.map(o => `<button type="button" role="radio" data-music-style="${o.id}" aria-checked="${o.id === style}">${o.label}</button>`).join("")}<button type="button" data-music-swap>Trocar</button><button type="button" data-music-remove>Tirar ✕</button></div>`
+      : `<button class="music-add" type="button" data-music-add>♪ Adicionar música</button>`;
+    musicLayer.hidden = !music;
+    musicLayer.innerHTML = music ? `<div class="music-chip is-floating is-${style}">${musicChipInner(music, style)}</div>` : "";
+    if (music) {
+      enableMusicDrag(musicLayer, musicLayer.firstElementChild, {
+        get: () => ({ x: music?.x ?? 0.05, y: music?.y ?? 0.95 }),
+        set: pos => { if (music) music = { ...music, ...pos }; },
+      });
+    }
+  }
+  const pickMusic = () => openMusicPicker(root, { onPick: track => { music = { x: music?.x ?? 0.05, y: music?.y ?? 0.95, style: music?.style || "cover", ...track }; renderMusic(); } });
+  musicRow.addEventListener("click", event => {
+    if (busy) return;
+    const styleButton = event.target.closest("[data-music-style]");
+    if (styleButton) { music = { ...music, style: styleButton.dataset.musicStyle }; return renderMusic(); }
+    if (event.target.closest("[data-music-add], [data-music-swap]")) return pickMusic();
+    if (event.target.closest("[data-music-remove]")) { music = null; stopMusic(); renderMusic(); }
+  });
+  renderMusic();
 
   function syncAdjust() {
     if (adjusting !== -1 && frames[adjusting]) zoomInput.value = String(frames[adjusting].zoom);
@@ -243,6 +283,8 @@ export function openCollageEditor(layout, { getUserId = () => null, onPublished 
     selected = index;
     adjustBar.hidden = false;
     actionsBox.hidden = true;
+    railBox.hidden = true;
+    musicRow.hidden = true;
     board.style.touchAction = "none";
     syncAdjust();
     redraw();
@@ -252,6 +294,8 @@ export function openCollageEditor(layout, { getUserId = () => null, onPublished 
     adjusting = -1;
     adjustBar.hidden = true;
     actionsBox.hidden = false;
+    railBox.hidden = false;
+    musicRow.hidden = false;
     board.style.touchAction = "";
     redraw();
   }
@@ -355,6 +399,8 @@ export function openCollageEditor(layout, { getUserId = () => null, onPublished 
   async function close(force = false) {
     if (busy) return;
     if (!force && filled() > 0 && !(await confirmDialog({ title: "Descartar a colagem?", message: "As fotos tiradas continuam guardadas em Meus cliques.", confirmLabel: "Descartar", cancelLabel: "Continuar editando", danger: true }))) return;
+    stageObserver?.disconnect();
+    stopMusic();
     window.removeEventListener("resize", fit);
     window.visualViewport?.removeEventListener("resize", fit);
     root.remove();
@@ -368,7 +414,7 @@ export function openCollageEditor(layout, { getUserId = () => null, onPublished 
     redraw();
     try {
       const { blob, width, height } = await collageToBlob(layout, themeId, photos, frames);
-      const draft = await saveDraft(blob, { kind: "colagem", width, height });
+      const draft = await saveDraft(blob, { kind: "colagem", width, height, music });
       if (!draft) throw new Error("Não foi possível guardar neste aparelho.");
       toast("Colagem guardada em Meus cliques.");
       busy = false;
@@ -394,7 +440,7 @@ export function openCollageEditor(layout, { getUserId = () => null, onPublished 
     info.hidden = false;
     try {
       const { blob, width, height } = await collageToBlob(layout, themeId, photos, frames);
-      const photo = await publishCapture({ blob, mediaType: "photo", uploadGroupId: uuid(), width, height }, progress => {
+      const photo = await publishCapture({ blob, mediaType: "photo", uploadGroupId: uuid(), width, height, music }, progress => {
         label.textContent = progress.label;
         bar.style.width = `${Math.max(2, Math.round(progress.value * 100))}%`;
       });

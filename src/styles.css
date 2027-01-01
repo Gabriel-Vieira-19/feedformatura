@@ -463,6 +463,11 @@ input[type="range"] { width: 100%; accent-color: var(--color-balada); min-height
 .music-tab { flex: none; padding: .42rem .85rem; border: 1px solid rgba(244,226,207,.3); border-radius: 999px; background: none; color: var(--color-neblina); font-weight: 600; white-space: nowrap; }
 .music-tab[aria-selected="true"] { background: var(--color-balada); border-color: var(--color-balada); color: #230209; }
 .music-list .btn-block { margin-top: .2rem; }
+.print-media { container-type: size; }
+.music-layer { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(100cqw, calc(100cqh * var(--r, .8))); aspect-ratio: var(--r, .8); z-index: 3; pointer-events: none; }
+.music-layer .music-chip, .music-chip.is-floating { position: absolute; width: auto; max-width: 92%; margin: 0; pointer-events: auto; background: rgba(35,2,9,.62); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); box-shadow: 0 6px 18px rgba(0,0,0,.35); }
+.music-layer .music-chip.is-sound, .music-chip.is-floating.is-sound { width: 2.4rem; }
+.music-chip.is-dragging { cursor: grabbing; outline: 2px solid var(--color-balada); }
 .music-use { padding: .45rem .9rem; min-height: 0; }
 .music-chip { display: flex; align-items: center; gap: .6rem; width: 100%; min-width: 0; padding: .5rem .7rem; border: 1px solid rgba(244,226,207,.22); border-radius: 14px; background: rgba(244,226,207,.07); color: var(--color-flash); text-align: left; overflow: hidden; }
 .music-chip .music-art { position: static; flex: none; width: 2.5rem; height: 2.5rem; min-width: 2.5rem; max-width: 2.5rem; aspect-ratio: 1; border-radius: 8px; object-fit: cover; display: block; }
@@ -473,8 +478,6 @@ input[type="range"] { width: 100%; accent-color: var(--color-balada); min-height
 .music-chip .music-line { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .88rem; }
 .music-chip .music-note { flex: none; }
 .music-chip.is-sound { width: 2.4rem; height: 2.4rem; padding: 0; justify-content: center; border-radius: 50%; }
-.print > .music-chip.is-bar, .print > .music-chip.is-sound { margin: .5rem .7rem 0; width: auto; }
-.print > .music-chip.is-sound { width: 2.4rem; }
 .music-edit { display: grid; gap: .4rem; max-width: 100%; min-width: 0; }
 .music-styles { display: flex; gap: .3rem; }
 .music-styles button { padding: .28rem .7rem; border: 1px solid rgba(244,226,207,.4); border-radius: 999px; background: rgba(35,2,9,.55); color: var(--color-balada); font-size: .8rem; font-weight: 600; backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
@@ -514,3 +517,20 @@ input[type="range"] { width: 100%; accent-color: var(--color-balada); min-height
 .avatar-controls { overflow-y: auto; display: grid; gap: .5rem; align-content: start; padding: .2rem 1.1rem 1rem; }
 .avatar-controls [hidden] { display: none; }
 .avatar-card-foot { display: grid; grid-template-columns: 1fr 1fr; gap: .6rem; padding: .7rem 1.1rem calc(.8rem + env(safe-area-inset-bottom)); border-top: 1px solid rgba(244,226,207,.12); }
+
+.music-layer-edit { position: absolute; inset: 0; z-index: 5; pointer-events: none; overflow: hidden; }
+.music-layer-edit .music-chip { cursor: grab; user-select: none; -webkit-user-select: none; }
+.music-slot .music-styles { flex-wrap: wrap; }
+.music-styles button[data-music-remove] { color: var(--color-neblina); }
+.is-grid .music-layer .music-chip { padding: .2rem .4rem; gap: .3rem; font-size: .7rem; }
+.is-grid .music-layer .music-chip .music-art { width: 1.5rem; height: 1.5rem; min-width: 1.5rem; max-width: 1.5rem; }
+.is-grid .music-layer .music-chip .music-meta small { display: none; }
+.is-grid .music-layer .music-chip.is-sound { width: 1.7rem; height: 1.7rem; }
+.rail[hidden] { display: none; }
+.collage-stage { position: relative; }
+.collage-stage > canvas, .collage-stage > .music-layer-edit { grid-area: 1 / 1; }
+.collage-stage > .music-layer-edit { place-self: center; }
+.music-row { display: flex; align-items: center; gap: .4rem; flex-wrap: wrap; }
+.music-row .music-add { background: rgba(244,226,207,.08); }
+.music-row .music-styles { flex-wrap: wrap; }
+.music-row[hidden] { display: none; }

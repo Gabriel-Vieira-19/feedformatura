@@ -2,6 +2,7 @@ import { filtrosConfig, getEnabledEffects } from "../camera/filtrosConfig.js";
 import { openMusicPicker } from "../ui/musicPicker.js";
 import { stopMusic } from "../lib/music.js";
 import { MUSIC_STYLES, musicChipInner, normalizeMusicStyle } from "../ui/musicChip.js";
+import { enableMusicDrag } from "../ui/musicDrag.js";
 import { config } from "../config.js";
 import { publishCapture } from "../lib/drive.js";
 import { saveDraft } from "../lib/drafts.js";
@@ -457,7 +458,7 @@ export async function openCamera({ restore = null, onPublished = () => {}, onSav
       videoSize = { width: capture.width, height: capture.height };
       layoutStage();
     }
-    stageEl.querySelectorAll("[data-review], [data-music-slot]").forEach(el => el.remove());
+    stageEl.querySelectorAll("[data-review], [data-music-slot], [data-music-layer]").forEach(el => el.remove());
     canvas.style.visibility = "hidden";
     const media = capture.mediaType === "boomerang"
       ? `<video data-review src="${reviewUrl}" autoplay muted loop playsinline></video>`
@@ -504,13 +505,22 @@ export async function openCamera({ restore = null, onPublished = () => {}, onSav
     if (!slot || !capture) return;
     const music = capture.music;
     const style = normalizeMusicStyle(music?.style);
+    stageEl.querySelector("[data-music-layer]")?.remove();
     slot.innerHTML = music
-      ? `<div class="music-edit"><div class="music-chip is-${style}">${musicChipInner(music, style)}<button class="music-remove" type="button" data-music-remove aria-label="Tirar a música">✕</button></div>
-         <div class="music-styles" role="radiogroup" aria-label="Como a música aparece na publicação">${MUSIC_STYLES.map(o => `<button type="button" role="radio" data-music-style="${o.id}" aria-checked="${o.id === style}">${o.label}</button>`).join("")}</div></div>`
+      ? `<div class="music-styles" role="radiogroup" aria-label="Como a música aparece na publicação">${MUSIC_STYLES.map(o => `<button type="button" role="radio" data-music-style="${o.id}" aria-checked="${o.id === style}">${o.label}</button>`).join("")}<button type="button" data-music-remove aria-label="Tirar a música">Tirar ✕</button></div>`
       : `<button class="music-add" type="button" data-music-add>♪ Música</button>`;
     slot.querySelectorAll("[data-music-style]").forEach(b => b.addEventListener("click", () => { capture.music = { ...capture.music, style: b.dataset.musicStyle }; renderMusicSlot(); }));
-    slot.querySelector("[data-music-add]")?.addEventListener("click", () => openMusicPicker(root, { onPick: track => { capture.music = track; renderMusicSlot(); } }));
+    slot.querySelector("[data-music-add]")?.addEventListener("click", () => openMusicPicker(root, { onPick: track => { capture.music = { x: 0.05, y: 0.95, style: "cover", ...track }; renderMusicSlot(); } }));
     slot.querySelector("[data-music-remove]")?.addEventListener("click", () => { capture.music = null; renderMusicSlot(); });
+    if (music) {
+      // o chip fica sobre a foto e pode ser arrastado para onde a pessoa quiser
+      stageEl.insertAdjacentHTML("beforeend", `<div class="music-layer-edit" data-music-layer><div class="music-chip is-floating is-${style}">${musicChipInner(music, style)}</div></div>`);
+      const layer = stageEl.querySelector("[data-music-layer]");
+      enableMusicDrag(layer, layer.firstElementChild, {
+        get: () => ({ x: capture.music?.x ?? 0.05, y: capture.music?.y ?? 0.95 }),
+        set: pos => { if (capture.music) capture.music = { ...capture.music, ...pos }; },
+      });
+    }
   }
 
   async function retake() {
