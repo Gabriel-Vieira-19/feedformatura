@@ -73,6 +73,25 @@ export class CameraSession {
     } catch { /* o aparelho não deixa: a luz automática do app cobre */ }
   }
 
+  get nativeStillSupported() {
+    return typeof window.ImageCapture === "function" && Boolean(this.videoTrack);
+  }
+
+  /** Tira a foto pela câmera do aparelho (ImageCapture). Com flash ligado usa o flash de verdade (automático, se o aparelho tiver). */
+  async takeNativePhoto({ flash = false } = {}) {
+    const track = this.videoTrack;
+    if (!track || typeof window.ImageCapture !== "function") return null;
+    const capture = new window.ImageCapture(track);
+    const settings = {};
+    try {
+      const modes = (await capture.getPhotoCapabilities())?.fillLightMode || [];
+      if (flash) settings.fillLightMode = modes.includes("auto") ? "auto" : modes.includes("flash") ? "flash" : undefined;
+      else if (modes.includes("off")) settings.fillLightMode = "off";
+      if (settings.fillLightMode === undefined) delete settings.fillLightMode;
+    } catch { /* sem as capacidades: tira com o padrão do aparelho */ }
+    return capture.takePhoto(settings);
+  }
+
   async setTorch(on) {
     const track = this.videoTrack;
     if (!track) return false;

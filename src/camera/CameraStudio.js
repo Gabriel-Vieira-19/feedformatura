@@ -206,6 +206,9 @@ export class CameraStudio {
 
     const dark = Math.min(1, Math.max(0, (0.42 - this.meanSmooth) / 0.34)); // 0 = claro, 1 = bem escuro
     this.dark = dark;
+    // Fidelidade à câmera do celular: o app só MEDE a luz (para decidir o flash). Não clareia por software, não mexe na
+    // exposição do sensor e não filtra ruído: quem ajusta a imagem é o próprio aparelho, como no app de câmera dele.
+    return;
     // Teto: o ganho nunca empurra as partes claras (o rosto aceso pela tela, por exemplo) além de ~88% — sem estourar.
     const ceiling = Math.min(2.5, Math.max(1, 0.88 / Math.max(this.highSmooth, 0.04)));
     let targetExposure = Math.min(1 + dark * 1.5, ceiling);
@@ -369,6 +372,34 @@ export class CameraStudio {
     while (seen < count && performance.now() - started < maxMs) {
       await new Promise(resolve => setTimeout(resolve, 25));
       if (this.video.currentTime !== lastTime) { lastTime = this.video.currentTime; seen += 1; }
+    }
+  }
+
+  /** Foto pela câmera do próprio aparelho (Android/Chrome, câmera de trás, sem filtro/efeito): mesma qualidade e o flash de verdade. */
+  canNativeStill() {
+    return this.facing === "environment" && this.presetId === "original" && this.effectId === "none"
+      && this.captureRotation === 0 && this.session.nativeStillSupported;
+  }
+
+  /** Devolve { blob, width, height } ou null se o aparelho não conseguiu (aí o app usa a foto do quadro). */
+  async captureNativePhoto({ flash = false } = {}) {
+    try {
+      const shot = await this.session.takeNativePhoto({ flash });
+      if (!shot) return null;
+      const bitmap = await createImageBitmap(shot, { imageOrientation: "from-image" });
+      const k = Math.min(1, 3072 / Math.max(bitmap.width, bitmap.height));
+      const width = Math.round(bitmap.width * k);
+      const height = Math.round(bitmap.height * k);
+      if (width < height !== (this.video.videoWidth < this.video.videoHeight)) { bitmap.close?.(); return null; } // orientação duvidosa: usa o quadro
+      const canvas = document.createElement("canvas");
+      canvas.width = width; canvas.height = height;
+      canvas.getContext("2d").drawImage(bitmap, 0, 0, width, height);
+      bitmap.close?.();
+      const blob = await new Promise(resolve => canvas.toBlob(resolve, "image/jpeg", 0.92));
+      return blob ? { blob, width, height } : null;
+    } catch (error) {
+      console.warn("Foto nativa indisponível:", error);
+      return null;
     }
   }
 

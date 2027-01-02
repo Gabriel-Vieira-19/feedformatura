@@ -24,8 +24,8 @@
 export const filtrosConfig = {
   render: {
     // Lado maior (em pixels) da imagem gerada. Celulares mais fracos usam o valor "low".
-    maxLongSide: 1280,
-    maxLongSideLow: 1024,
+    maxLongSide: 1600,
+    maxLongSideLow: 1280,
     jpegQuality: 0.9,
   },
 

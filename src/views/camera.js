@@ -355,6 +355,16 @@ export async function openCamera({ restore = null, onPublished = () => {}, onSav
     let light = { off: async () => {}, screen: false };
     try {
       if (mode === "photo") {
+        // Câmera de trás sem filtro: a foto sai pela câmera do próprio aparelho (mesma qualidade, flash de verdade).
+        if (studio.canNativeStill()) {
+          const native = await studio.captureNativePhoto({ flash: flashOn });
+          if (native) {
+            capture = { blob: native.blob, mediaType: "photo", uploadGroupId: uuid(), width: native.width, height: native.height };
+            if (!pick) try { savePendingCapture(new File([capture.blob], "foto.jpg", { type: capture.blob.type }), { mediaType: "photo", uploadGroupId: capture.uploadGroupId, width: capture.width, height: capture.height }).catch(() => {}); } catch { /* sem cópia local */ }
+            showNote(""); busy = false; showReview();
+            return;
+          }
+        }
         light = await lightUp("photo");
         studio.freezeLight(true); // a luz fica como a pessoa viu, sem mudar no meio do registro
         if (!light.screen) flash();

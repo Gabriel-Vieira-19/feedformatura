@@ -5,9 +5,9 @@
 
 export function openStream(facing, portrait, simple = false) {
   if (simple) return navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: facing } } });
-  // 1280x720: abre bem mais rápido que 1080p e já é nítido para o feed.
-  const long = 1280;
-  const short = 720;
+  // 1920x1080: o aparelho entrega mais detalhe e menos ruído (abre um pouco mais devagar, de propósito).
+  const long = 1920;
+  const short = 1080;
   return navigator.mediaDevices.getUserMedia({
     audio: false,
     video: {
