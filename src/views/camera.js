@@ -529,7 +529,9 @@ export async function openCamera({ restore = null, onPublished = () => {}, onSav
       reviewVideo.play?.().catch(() => { if (isClip) { reviewVideo.muted = true; reviewVideo.play?.().catch(() => {}); } });
     }
     setTopButtons(false);
-    rail.hidden = true;
+    // Mesmo botão "Filtros" da câmera, na lateral; a fileira abre embaixo das ações (nada fica acima de "Publicar").
+    rail.hidden = false;
+    rail.innerHTML = `<button class="rail-btn" type="button" data-rtoggle aria-pressed="false"><span class="glass">${icons.palette}</span><small>Filtros</small></button>`;
     topMusic.hidden = true;
 
     bottom.innerHTML = `
@@ -538,22 +540,21 @@ export async function openCamera({ restore = null, onPublished = () => {}, onSav
         <div class="progress"><div data-bar></div></div>
         <p data-hint>Não feche esta tela. Se a internet cair, a próxima tentativa continua de onde parou.</p>
       </div>
-      <div class="review-vol" data-vol></div>
-      ${`<div class="rail review-filters" data-rfilters hidden>${presets().map(p => chip({ id: p.id, label: p.label, group: "rfilter", swatch: p.swatch, pressed: (capture.presetId || "original") === p.id })).join("")}</div>`}
       <div class="review-actions">
-        <button class="btn btn-ghost btn-block" type="button" data-act="filters" aria-pressed="false">Filtros</button>
         <button class="btn btn-primary btn-block" type="button" data-act="publish">${pick ? "Usar esta foto" : "Publicar no feed"}</button>
         ${pick ? "" : `<button class="btn btn-ghost btn-block" type="button" data-act="draft">${capture.draftId ? "Salvar alterações no rascunho" : "Salvar em Meus cliques (sem publicar)"}</button>`}
         <button class="btn btn-ghost btn-block" type="button" data-act="retake">${capture.mediaType === "photo" ? "Tirar outra" : "Gravar outro"}</button>
-      </div>`;
+      </div>
+      <div class="review-vol" data-vol></div>
+      ${`<div class="rail review-filters" data-rfilters hidden>${presets().map(p => chip({ id: p.id, label: p.label, group: "rfilter", swatch: p.swatch, pressed: (capture.presetId || "original") === p.id })).join("")}</div>`}`;
     if (!pick) mountMusicSlot();
     renderVolumes();
     bottom.querySelector("[data-rfilters]")?.addEventListener("click", onReviewFilter);
-    bottom.querySelector('[data-act="filters"]')?.addEventListener("click", event => {
+    rail.querySelector("[data-rtoggle]").onclick = event => {
       const row = bottom.querySelector("[data-rfilters]");
       row.hidden = !row.hidden;
       event.currentTarget.setAttribute("aria-pressed", String(!row.hidden));
-    });
+    };
     bottom.querySelector('[data-act="draft"]')?.addEventListener("click", saveForLater);
     bottom.querySelector('[data-act="publish"]').addEventListener("click", publish);
     bottom.querySelector('[data-act="retake"]').addEventListener("click", retake);
