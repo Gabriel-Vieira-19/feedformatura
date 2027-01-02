@@ -225,7 +225,7 @@ export class CameraStudio {
       this.stage.setDenoise(Math.min(1, (this.exposure - 1) / 1.2));
     }
     // exposição do aparelho (Android): liga bem no escuro e desliga com folga quando clareia
-    if (!this.sensorBoost && dark > 0.6) { this.sensorBoost = true; this.session.brightenSensor(true); }
+    if (!this.sensorBoost && dark > 0.6) { this.sensorBoost = true; this.session.brightenSensor(true, 0.8); }
     else if (this.sensorBoost && dark < 0.15) { this.sensorBoost = false; this.session.brightenSensor(false); }
   }
 
@@ -334,7 +334,57 @@ export class CameraStudio {
   }
 
   /** Foto na orientação certa: em pé, deitada para qualquer lado ou de cabeça para baixo, ela sai de pé para quem vê. */
+  /**
+   * Espera a câmera "assentar" depois de acender a luz: a exposição do aparelho leva um instante para se ajustar
+   * e, sem esperar, a foto sai antes de a luz fazer efeito. Fica pronta quando o brilho para de mudar.
+   */
+  async waitLightSettled(minMs = 600, maxMs = 1900) {
+    const canvas = document.createElement("canvas");
+    canvas.width = 16; canvas.height = 16;
+    const ctx = canvas.getContext("2d", { willReadFrequently: true });
+    const started = performance.now();
+    let last = null;
+    let stable = 0;
+    while (performance.now() - started < maxMs) {
+      await new Promise(resolve => setTimeout(resolve, 90));
+      let mean = 0;
+      try {
+        ctx.drawImage(this.video, 0, 0, 16, 16);
+        const data = ctx.getImageData(0, 0, 16, 16).data;
+        let sum = 0;
+        for (let i = 0; i < data.length; i += 4) sum += (data[i] * 0.2126 + data[i + 1] * 0.7152 + data[i + 2] * 0.0722) / 255;
+        mean = sum / (data.length / 4);
+      } catch { return; }
+      stable = last != null && Math.abs(mean - last) < 0.012 ? stable + 1 : 0;
+      last = mean;
+      if (stable >= 3 && performance.now() - started >= minMs) return;
+    }
+  }
+
+  /** Espera alguns quadros novos da câmera (para o filtro de ruído juntá-los). */
+  async #settleFrames(count, maxMs) {
+    const started = performance.now();
+    let seen = 0;
+    let lastTime = this.video.currentTime;
+    while (seen < count && performance.now() - started < maxMs) {
+      await new Promise(resolve => setTimeout(resolve, 25));
+      if (this.video.currentTime !== lastTime) { lastTime = this.video.currentTime; seen += 1; }
+    }
+  }
+
   async capturePhoto() {
+    // No escuro a foto é a soma de vários quadros: bem menos granulada. Precisa ficar parado por uma fração de segundo.
+    if (this.stage.denoiseActive) {
+      this.stage.setBurst(true);
+      try {
+        await this.#settleFrames(9, 600);
+        return await this.#capturePhotoNow();
+      } finally { this.stage.setBurst(false); }
+    }
+    return this.#capturePhotoNow();
+  }
+
+  async #capturePhotoNow() {
     this.stage.render(performance.now());
     const rotation = this.captureRotation;
     if (rotation && this.stage.face.callMode) {

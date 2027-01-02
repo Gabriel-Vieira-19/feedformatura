@@ -255,8 +255,8 @@ input[type="range"] { width: 100%; accent-color: var(--color-balada); min-height
 .stat b { display: block; font-family: var(--font-display); font-weight: 800; font-size: 1.8rem; }
 .stat span { color: var(--color-neblina); font-size: .85rem; }
 .admin-list { display: grid; gap: .6rem; }
-.admin-item { display: grid; grid-template-columns: 4.5rem 1fr; gap: .8rem; align-items: center; padding: .6rem; border-radius: 14px; background: var(--color-noite); }
-.admin-item .thumb { width: 4.5rem; aspect-ratio: 4 / 5; border-radius: 8px; overflow: hidden; background: var(--color-palco); display: grid; place-items: center; font-size: .75rem; color: var(--color-neblina); }
+.admin-item { display: grid; grid-template-columns: 8.5rem 1fr; gap: .8rem; align-items: center; padding: .6rem; border-radius: 14px; background: var(--color-noite); }
+.admin-item .thumb { width: 8.5rem; border-radius: 8px; overflow: hidden; background: var(--color-palco); display: grid; place-items: center; font-size: .75rem; color: var(--color-neblina); }
 .admin-item .thumb img, .admin-item .thumb video { width: 100%; height: 100%; object-fit: cover; }
 .admin-item .meta { display: grid; gap: .25rem; min-width: 0; }
 .admin-item .meta small { color: var(--color-neblina); }
@@ -570,3 +570,6 @@ img, video { -webkit-user-drag: none; }
 .viewer-frame > img:not(.print-fill), .viewer-frame > video { touch-action: pinch-zoom; }
 .admin-item .thumb { position: relative; }
 .admin-item .thumb-note { position: absolute; right: .2rem; bottom: .2rem; width: 1.2rem; height: 1.2rem; display: grid; place-items: center; border-radius: 50%; background: rgba(35,2,9,.75); color: var(--color-balada); font-size: .75rem; }
+.admin-list.is-grid { display: grid; gap: .6rem; grid-template-columns: 1fr; }
+.admin-item .thumb.print-media { cursor: pointer; border-radius: 12px; }
+.admin-item .thumb .music-layer .music-chip { pointer-events: auto; }

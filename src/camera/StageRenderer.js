@@ -231,6 +231,7 @@ export class StageRenderer {
     this.denoise = 0;
     this.denoiseActive = false;
     this.denoiseFresh = true;
+    this.burst = false;
     this.lastVideoTime = -1;
 
     // camada 2: rosto
@@ -300,6 +301,9 @@ export class StageRenderer {
     else if (this.denoiseActive && strength < 0.03) { this.denoiseActive = false; this.videoMaterial.uniforms.map.value = this.videoTexture; }
   }
 
+  /** Enquanto a foto é tirada no escuro: o filtro de ruído passa a misturar muito mais do quadro anterior (vários quadros viram um só). */
+  setBurst(on) { this.burst = Boolean(on); }
+
   #runDenoise() {
     const video = this.videoTexture?.image;
     if (!video || video.readyState < 2) return;
@@ -312,7 +316,7 @@ export class StageRenderer {
       u.tCur.value = this.videoTexture;
       u.tPrev.value = prev.texture;
       u.uStrength.value = this.denoise;
-      u.uTemporal.value = this.denoiseFresh ? 0 : 0.35 + 0.4 * this.denoise;
+      u.uTemporal.value = this.denoiseFresh ? 0 : this.burst ? 0.86 : 0.35 + 0.4 * this.denoise;
       const r = this.renderer;
       r.setRenderTarget(next);
       r.render(this.denoiseScene, this.quadCamera);

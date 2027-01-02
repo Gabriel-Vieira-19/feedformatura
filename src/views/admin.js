@@ -2,6 +2,8 @@ import { config, splitEventTitle } from "../config.js";
 import { escapeHtml, formatBytes } from "../lib/utils.js";
 import { confirmDialog } from "../ui/dialog.js";
 import { openViewer } from "../ui/viewer.js";
+import { musicLayerHtml } from "../ui/musicChip.js";
+import { onMusicChange, stopMusic, toggleMusic } from "../lib/music.js";
 
 const KEY_STORAGE = "feed_admin_key";
 
@@ -20,9 +22,13 @@ function photoRow(photo) {
     : type !== "photo"
       ? `<video src="/api/media?photo=${encodeURIComponent(photo.id)}#t=0.1" muted loop autoplay playsinline preload="auto"></video>`
       : `<img src="/api/media?photo=${encodeURIComponent(photo.id)}" alt="" loading="lazy" />`;
+  // A faixa de música aparece na miniatura como no feed; tocar nela toca a música.
+  const ratio = photo.width > 0 && photo.height > 0 ? photo.width / photo.height : 0.8;
+  const cardRatio = Math.min(4 / 3, Math.max(0.66, ratio)).toFixed(4);
+  const chip = photo.music_id && photo.published ? musicLayerHtml(photo, false, ratio) : "";
   return `
     <article class="admin-item" data-photo="${photo.id}">
-      <div class="thumb" data-open title="Toque para ver em tamanho maior">${thumb}${photo.music_id ? `<span class="thumb-note">♪</span>` : ""}</div>
+      <div class="thumb print-media" data-open style="aspect-ratio:${cardRatio}" title="Toque para ver em tamanho maior">${thumb}${chip}${photo.music_id && !chip ? `<span class="thumb-note">♪</span>` : ""}</div>
       <div class="meta">
         <strong>${escapeHtml(photo.display_name)}</strong>
         <small>${escapeHtml(new Date(photo.created_at).toLocaleString("pt-BR"))}</small>
@@ -87,7 +93,7 @@ export function mountAdmin(root) {
 
         <section class="admin-box">
           <h2>Publicações recentes</h2>
-          <div id="photos" class="admin-list"></div>
+          <div id="photos" class="admin-list is-grid"></div>
         </section>
       </div>
     </main>`;
@@ -131,6 +137,7 @@ export function mountAdmin(root) {
   }
 
   let adminPhotos = [];
+  onMusicChange(id => root.querySelectorAll("#photos [data-music]").forEach(el => el.setAttribute("aria-pressed", String(Number(el.dataset.music) === id))));
   async function load() {
     say("Carregando o painel");
     try {
@@ -208,6 +215,12 @@ export function mountAdmin(root) {
   };
 
   root.querySelector("#photos").addEventListener("click", async event => {
+    const musicChip = event.target.closest("[data-music]");
+    if (musicChip) {
+      const photo = adminPhotos.find(p => p.id === musicChip.closest(".admin-item")?.dataset.photo);
+      if (photo) toggleMusic(photo.music_id, photo.music_volume ?? 1, 0).catch(error => say(error.message || "Não foi possível tocar a música."));
+      return;
+    }
     const button = event.target.closest("[data-action]");
     if (!button) {
       // Toque na publicação: abre em tela cheia. As ocultas são buscadas com a chave de administração.
@@ -223,7 +236,7 @@ export function mountAdmin(root) {
           if (!response.ok) throw new Error("Não foi possível abrir esta publicação.");
           url = URL.createObjectURL(await response.blob());
         }
-        openViewer({ ...photo, media_type: type, preview_url: url }, { playMusic: true });
+        openViewer({ ...photo, media_type: type, preview_url: url });
       } catch (error) {
         say(error.message);
       }

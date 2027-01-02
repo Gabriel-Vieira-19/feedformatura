@@ -119,24 +119,34 @@ export async function openCamera({ restore = null, onPublished = () => {}, onSav
    */
   async function lightUp(kind) {
     if (!flashOn || !flashAvailable()) return { off: async () => {}, screen: false };
+    // O flash só entra quando precisa: em ambiente claro ele estoura a foto, então não acende. No meio-termo a força é menor.
+    const dark = studio.darkness;
+    const power = dark < 0.18 ? 0 : Math.min(1, 0.3 + ((dark - 0.18) / 0.42) * 0.7);
+    if (power === 0) {
+      showNote("Ambiente claro: flash não foi necessário");
+      setTimeout(() => !busy && !recording && showNote(""), 1400);
+      return { off: async () => {}, screen: false };
+    }
     if (studio.facing === "user") {
-      // A força do flash acompanha o escuro: com a tela no máximo, num ambiente já meio claro, ele pesa menos e não estoura o rosto.
-      const power = 1; // tela branca inteira, sem transparência
-      screenFlash.style.setProperty("--flash", "1");
+      screenFlash.style.setProperty("--flash", String(power));
+      // a cor do anel (vídeo) também acompanha a força
       root.style.setProperty("--ring-bg", `rgb(${Math.round(10 + 245 * power)}, ${Math.round(24 + 229 * power)}, ${Math.round(46 + 200 * power)})`);
       if (kind === "photo") { screenFlash.innerHTML = "<span>Olhe para a câmera</span>"; screenFlash.classList.add("is-on"); }
       else root.classList.add("is-ringlight");
-      studio.setLightBoost(true); // a luz automática responde rápido enquanto a tela ilumina o rosto
-      // Espera um pouco mais: a luz da tela precisa chegar ao rosto e a câmera, ajustar a exposição.
-      await new Promise(resolve => setTimeout(resolve, kind === "photo" ? 1000 : 450));
+      studio.setLightBoost(true); // só a luz da tela: sem clarear a imagem por software
+      // Espera a luz da tela chegar ao rosto e a câmera ajustar a exposição.
+      await studio.waitLightSettled(kind === "photo" ? 700 : 450, kind === "photo" ? 1500 : 900);
       return {
         screen: kind === "photo",
         off: async () => { studio?.setLightBoost(false); screenFlash.classList.remove("is-on"); screenFlash.innerHTML = ""; root.classList.remove("is-ringlight"); },
       };
     }
+    // Câmera de trás: acende a lanterna e só tira a foto depois que a exposição do aparelho se ajustou a ela.
     const ok = await studio.setTorch(true);
-    if (ok) await new Promise(resolve => setTimeout(resolve, 380));
-    return { screen: false, off: async () => { if (ok) await studio.setTorch(false); } };
+    if (!ok) return { screen: false, off: async () => {} };
+    studio.setLightBoost(true); // sem ganho digital por cima da lanterna
+    await studio.waitLightSettled(kind === "photo" ? 800 : 500, kind === "photo" ? 1900 : 1000);
+    return { screen: false, off: async () => { studio?.setLightBoost(false); await studio.setTorch(false); } };
   }
 
   const showNote = text => {

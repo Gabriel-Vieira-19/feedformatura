@@ -159,6 +159,17 @@ export async function followMusic(id, volume = 1, startAt = 0) {
   if (audio.paused && !document.hidden) audio.play().catch(() => {});
 }
 
+/** Guarda o estado (ligada/desligada e o que toca) para devolver igual depois, ex.: ao fechar a tela cheia. */
+export function snapshotMusic() { return { id: currentId, enabled, volume: musicVolume, start: currentStart }; }
+export async function restoreMusic(snap) {
+  if (!audio || !snap) return;
+  if (enabled !== snap.enabled) { enabled = snap.enabled; enabledListeners.forEach(fn => fn(enabled)); }
+  setMusicVolume(snap.volume);
+  if (!snap.id) return stopMusic();
+  if (currentId !== snap.id) return start(snap.id, snap.start).catch(() => {});
+  if (audio.paused && !document.hidden) audio.play().catch(() => {});
+}
+
 /* Fora do app a música não continua: pausa ao sair da tela e volta quando a pessoa voltar. */
 let resumeId = null;
 if (typeof document !== "undefined" && audio) {

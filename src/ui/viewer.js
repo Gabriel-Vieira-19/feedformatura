@@ -1,9 +1,9 @@
 import { musicLayerHtml } from "./musicChip.js";
-import { onMusicChange, playingMusicId, setMusicEnabled, stopMusic, toggleMusic } from "../lib/music.js";
+import { onMusicChange, playingMusicId, previewMusic, restoreMusic, snapshotMusic } from "../lib/music.js";
 import { escapeHtml } from "../lib/utils.js";
 
 /* Publicação em tela cheia. Sem menu de salvar/copiar/compartilhar ao segurar o dedo (ver bloqueio de mídia no main.js). */
-export function openViewer(photo, { playMusic = false } = {}) {
+export function openViewer(photo) {
   if (document.querySelector(".viewer")) return;
   const isVideo = photo.media_type === "video";
   const isBoomerang = photo.media_type === "boomerang";
@@ -27,14 +27,14 @@ export function openViewer(photo, { playMusic = false } = {}) {
   document.documentElement.style.overflow = "hidden";
   document.body.appendChild(el);
   const unsubscribe = onMusicChange(id => el.querySelector("[data-music]")?.setAttribute("aria-pressed", String(id === photo.music_id)));
-  el.querySelector("[data-music]")?.addEventListener("click", event => {
-    event.stopPropagation();
-    toggleMusic(photo.music_id, photo.music_volume ?? 1, photo.music_start ?? 0).catch(() => {});
-  });
-  if (playMusic && photo.music_id) toggleMusic(photo.music_id, photo.music_volume ?? 1, photo.music_start ?? 0).catch(() => {});
+  // Em tela cheia a música da publicação toca mesmo com a música do feed desligada; ao fechar, tudo volta como estava.
+  const before = snapshotMusic();
+  const playThis = () => previewMusic(photo.music_id, photo.music_volume ?? 1, photo.music_start ?? 0).catch(() => {});
+  el.querySelector("[data-music]")?.addEventListener("click", event => { event.stopPropagation(); playThis(); });
+  if (photo.music_id && playingMusicId() !== photo.music_id) playThis();
   const close = () => {
     unsubscribe();
-    if (playMusic) { setMusicEnabled(false); stopMusic(); }
+    restoreMusic(before);
     document.removeEventListener("keydown", onKey);
     el.remove();
     document.documentElement.style.overflow = previous;
