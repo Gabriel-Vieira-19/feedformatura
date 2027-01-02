@@ -3,8 +3,6 @@ import { collageToBlob, drawCollage, hitSlot, loadBitmap } from "../collage/comp
 import { DEFAULT_FRAME, autoFrame, cropSize } from "../collage/faceFrame.js";
 import { openMusicPicker } from "../ui/musicPicker.js";
 import { stopMusic } from "../lib/music.js";
-import { MUSIC_STYLES, musicChipInner, normalizeMusicStyle } from "../ui/musicChip.js";
-import { enableMusicDrag } from "../ui/musicDrag.js";
 import { publishCapture } from "../lib/drive.js";
 import { beginEarly } from "../camera/earlyStream.js";
 import { requestMotionPermission } from "../camera/orientation.js";
@@ -249,25 +247,17 @@ export function openCollageEditor(layout, { getUserId = () => null, onPublished 
   const musicLayer = root.querySelector("[data-music-layer]");
 
   /* ---------- música da colagem ---------- */
+  // Na colagem a música toca, mas não aparece nada sobre a imagem (estilo "sem ícone").
   function renderMusic() {
-    const style = normalizeMusicStyle(music?.style);
+    musicLayer.hidden = true;
+    musicLayer.innerHTML = "";
     musicRow.innerHTML = music
-      ? `<div class="music-styles" role="radiogroup" aria-label="Como a música aparece na publicação">${MUSIC_STYLES.map(o => `<button type="button" role="radio" data-music-style="${o.id}" aria-checked="${o.id === style}">${o.label}</button>`).join("")}<button type="button" data-music-swap>Trocar</button><button type="button" data-music-remove>Tirar ✕</button></div>`
+      ? `<div class="music-styles"><span class="music-picked">♪ ${escapeHtml(music.title)}</span><button type="button" data-music-swap>Trocar</button><button type="button" data-music-remove>Tirar ✕</button></div>`
       : `<button class="music-add" type="button" data-music-add>♪ Adicionar música</button>`;
-    musicLayer.hidden = !music;
-    musicLayer.innerHTML = music ? `<div class="music-chip is-floating is-${style}">${musicChipInner(music, style)}</div>` : "";
-    if (music) {
-      enableMusicDrag(musicLayer, musicLayer.firstElementChild, {
-        get: () => ({ x: music?.x ?? 0.05, y: music?.y ?? 0.95 }),
-        set: pos => { if (music) music = { ...music, ...pos }; },
-      });
-    }
   }
-  const pickMusic = () => openMusicPicker(root, { onPick: track => { music = { x: music?.x ?? 0.05, y: music?.y ?? 0.95, style: music?.style || "cover", ...track }; renderMusic(); } });
+  const pickMusic = () => openMusicPicker(root, { onPick: track => { music = { ...track, style: "none", x: 0.05, y: 0.95 }; renderMusic(); } });
   musicRow.addEventListener("click", event => {
     if (busy) return;
-    const styleButton = event.target.closest("[data-music-style]");
-    if (styleButton) { music = { ...music, style: styleButton.dataset.musicStyle }; return renderMusic(); }
     if (event.target.closest("[data-music-add], [data-music-swap]")) return pickMusic();
     if (event.target.closest("[data-music-remove]")) { music = null; stopMusic(); renderMusic(); }
   });

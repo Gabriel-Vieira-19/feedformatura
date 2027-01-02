@@ -1,5 +1,5 @@
 import { escapeHtml } from "../lib/utils.js";
-import { artistTracks, musicSections, searchMusic, sectionTracks, stopMusic, toggleMusic, onMusicChange } from "../lib/music.js";
+import { artistTracks, musicSections, searchMusic, sectionTracks, stopMusic, previewMusic, onMusicChange } from "../lib/music.js";
 import { toast } from "./toast.js";
 
 /*
@@ -105,7 +105,7 @@ export function openMusicPicker(host, { onPick }) {
   });
   list.addEventListener("click", async event => {
     const play = event.target.closest("[data-play]");
-    if (play) { try { await toggleMusic(Number(play.dataset.play)); } catch (error) { toast(error.message || "Não foi possível tocar.", "error"); } return; }
+    if (play) { try { await previewMusic(Number(play.dataset.play)); } catch (error) { toast(error.message || "Não foi possível tocar.", "error"); } return; }
     const artist = event.target.closest("[data-artist]");
     if (artist) return openArtist(artist.dataset.artist, artist.dataset.name);
     if (event.target.closest("[data-more]")) {

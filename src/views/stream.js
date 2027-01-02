@@ -1,6 +1,7 @@
 import { config } from "../config.js";
 import { avatarFromRow, avatarHtml } from "../ui/avatar.js";
-import { onMusicChange, playingMusicId, toggleMusic } from "../lib/music.js";
+import { followMusic, musicEnabled, onMusicChange, onMusicEnabled, playingMusicId, setMusicEnabled, stopMusic, toggleMusic } from "../lib/music.js";
+import { openViewer } from "../ui/viewer.js";
 import { musicLayerHtml } from "../ui/musicChip.js";
 import { fetchFeed, setLike } from "../lib/supabase.js";
 import { downloadOriginal, publishCapture } from "../lib/drive.js";
@@ -60,6 +61,7 @@ export class Stream {
       <div class="view-head">
         <div><h1 class="display">${title}</h1><p>${lead}</p></div>
         <div class="head-tools">
+        <button class="music-toggle" type="button" data-music-toggle aria-pressed="false" aria-label="Música do feed">♪<span>Música</span></button>
         <div class="layout-switch" role="group" aria-label="Modo de exibição">
           <button type="button" data-layout="cards" aria-label="Cartões grandes" aria-pressed="${this.layout === "cards"}">${LAYOUT_ICONS.cards}</button>
           <button type="button" data-layout="grid" aria-label="Grade" aria-pressed="${this.layout === "grid"}">${LAYOUT_ICONS.grid}</button>
@@ -83,12 +85,26 @@ export class Stream {
       root.querySelectorAll("[data-layout]").forEach(item => item.setAttribute("aria-pressed", String(item === button)));
       this.list.classList.toggle("is-grid", this.layout === "grid");
       this.#render();
+      if (this.layout === "grid") stopMusic();
+      else { this.focusId = null; this.syncMusic(true); }
     }));
     this.moreBox = root.querySelector("[data-more]");
     root.querySelector("[data-sort]").addEventListener("change", event => {
       this.sort = event.target.value;
       this.load(true);
     });
+    // A música segue a publicação que está na tela, como no Instagram: quando o topo da próxima chega ao meio, troca.
+    this.musicToggle = root.querySelector("[data-music-toggle]");
+    this.musicToggle.addEventListener("click", () => {
+      if (musicEnabled()) setMusicEnabled(false);
+      else { setMusicEnabled(true); this.focusId = null; this.syncMusic(true); }
+    });
+    onMusicEnabled(on => this.musicToggle.setAttribute("aria-pressed", String(on)));
+    this.onScrollMusic = () => {
+      if (this.musicFrame) return;
+      this.musicFrame = requestAnimationFrame(() => { this.musicFrame = 0; this.syncMusic(false); });
+    };
+    window.addEventListener("scroll", this.onScrollMusic, { passive: true, capture: true });
     onMusicChange(id => this.list.querySelectorAll("[data-music]").forEach(b => b.setAttribute("aria-pressed", String(Number(b.dataset.music) === id))));
     this.moreButton = root.querySelector("[data-load-more]");
     this.moreButton.addEventListener("click", () => { this.stalled = false; this.load(false); });
@@ -316,7 +332,7 @@ export class Stream {
     const isBoomerang = photo.media_type === "boomerang" || isClip;
     // O card acompanha o formato da foto: em pé fica 4:5; deitada, o card "achata" (até 4:3) e o que sobra em cima e embaixo é preenchido com a própria foto borrada.
     const ratio = photo.width > 0 && photo.height > 0 ? photo.width / photo.height : 0.8;
-    const cardRatio = Math.min(4 / 3, Math.max(0.8, ratio)).toFixed(4);
+    const cardRatio = Math.min(4 / 3, Math.max(0.66, ratio)).toFixed(4);
     const fill = isBoomerang
       ? `<div class="print-fill" aria-hidden="true"></div>`
       : `<img class="print-fill" src="${photo.preview_url}" alt="" aria-hidden="true" loading="lazy" decoding="async" />`;
@@ -360,6 +376,24 @@ export class Stream {
     button.innerHTML = (turnOn ? icons.soundOn : icons.soundOff).replace("<svg", '<svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"');
   }
 
+  /** Toca a música da publicação em foco (ou para, se ela não tiver). Só age com a música ligada. */
+  syncMusic(force = false) {
+    if (!musicEnabled() || this.layout === "grid" || !this.list.offsetParent) return;
+    const articles = this.list.querySelectorAll("article.print");
+    if (!articles.length) return;
+    const middle = window.innerHeight / 2;
+    let current = articles[0];
+    for (const article of articles) {
+      if (article.getBoundingClientRect().top <= middle) current = article;
+      else break;
+    }
+    const id = current.dataset.id;
+    if (!force && id === this.focusId) return;
+    this.focusId = id;
+    const photo = this.photos.find(item => item.id === id);
+    followMusic(photo?.music_id || null).catch(error => toast(error.message || "Não foi possível tocar a música.", "error"));
+  }
+
   #onClick(event) {
     const likeButton = event.target.closest("[data-like]");
     if (likeButton) return this.#toggleLike(likeButton);
@@ -367,12 +401,19 @@ export class Stream {
     if (musicButton) {
       // música e som do vídeo não tocam juntos
       this.list.querySelectorAll(".print-media video").forEach(v => { v.muted = true; });
+      this.focusId = musicButton.closest("article.print")?.dataset.id || null;
       return toggleMusic(Number(musicButton.dataset.music)).catch(error => toast(error.message || "Não foi possível tocar a música.", "error"));
     }
     const soundButton = event.target.closest("[data-sound]");
     if (soundButton) return this.#toggleSound(soundButton);
     const downloadButton = event.target.closest("[data-download]");
     if (downloadButton) return this.#download(downloadButton);
+    // toque na foto: abre em tela cheia
+    const media = event.target.closest(".print-media");
+    if (media && !event.target.closest("button")) {
+      const photo = this.photos.find(item => item.id === media.closest("article.print")?.dataset.id);
+      if (photo) openViewer(photo);
+    }
     return undefined;
   }
 
@@ -440,5 +481,6 @@ export class Stream {
   destroy() {
     this.draftUrls.forEach(url => URL.revokeObjectURL(url));
     this.observer?.disconnect();
+    window.removeEventListener("scroll", this.onScrollMusic, { capture: true });
   }
 }

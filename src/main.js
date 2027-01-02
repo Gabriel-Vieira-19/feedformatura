@@ -1,7 +1,9 @@
 import { beginEarly } from "./camera/earlyStream.js";
 import { requestMotionPermission } from "./camera/orientation.js";
 import "./styles.css";
+import "./ui/mediaGuard.js";
 import { assertPublicConfig, config, splitEventTitle } from "./config.js";
+import { stopMusic } from "./lib/music.js";
 import { ensureAnonymousSession, fetchMyStats, getOwnProfile, getSupabase, saveProfile, subscribeToPhotoChanges } from "./lib/supabase.js";
 import { loadPendingCapture, requestPersistentStorage } from "./lib/pending-upload.js";
 import { escapeHtml, normalizeName } from "./lib/utils.js";
@@ -127,6 +129,7 @@ function startApp(profile) {
 
   function showTab(tab) {
     state.tab = tab;
+    stopMusic(); // a música é do feed: ao trocar de aba ela para e, se a música estiver ligada, volta com a publicação em foco
     for (const key of Object.keys(views)) views[key].hidden = key !== tab;
     app.querySelectorAll("[data-tab]").forEach(button => {
       if (button.dataset.tab === tab) button.setAttribute("aria-current", "page");
@@ -147,6 +150,7 @@ function startApp(profile) {
       clearNotifications("likes");
     } else if (tab === "feed") {
       clearNotifications("posts");
+      feed.syncMusic(true);
     }
     window.scrollTo({ top: 0 });
   }

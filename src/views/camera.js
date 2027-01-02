@@ -512,7 +512,7 @@ export async function openCamera({ restore = null, onPublished = () => {}, onSav
     slot.querySelectorAll("[data-music-style]").forEach(b => b.addEventListener("click", () => { capture.music = { ...capture.music, style: b.dataset.musicStyle }; renderMusicSlot(); }));
     slot.querySelector("[data-music-add]")?.addEventListener("click", () => openMusicPicker(root, { onPick: track => { capture.music = { x: 0.05, y: 0.95, style: "cover", ...track }; renderMusicSlot(); } }));
     slot.querySelector("[data-music-remove]")?.addEventListener("click", () => { capture.music = null; renderMusicSlot(); });
-    if (music) {
+    if (music && style !== "none") {
       // o chip fica sobre a foto e pode ser arrastado para onde a pessoa quiser
       stageEl.insertAdjacentHTML("beforeend", `<div class="music-layer-edit" data-music-layer><div class="music-chip is-floating is-${style}">${musicChipInner(music, style)}</div></div>`);
       const layer = stageEl.querySelector("[data-music-layer]");

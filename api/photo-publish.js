@@ -43,7 +43,7 @@ export default async function handler(req, res) {
     const frac = (v, fallback) => (Number.isFinite(Number(v)) && v !== null && v !== "" ? Math.min(1, Math.max(0, Number(v))) : fallback);
     const musicCover = cut(m?.cover, 500);
     const music = musicId
-      ? { music_id: musicId, music_title: cut(m.title, 200), music_artist: cut(m.artist, 200), music_style: ["cover", "bar", "sound"].includes(m?.style) ? m.style : "cover", music_x: frac(m?.x, 0.05), music_y: frac(m?.y, 0.95), music_cover: /^https:\/\/[a-z0-9.-]*dzcdn\.net\//i.test(musicCover || "") ? musicCover : null }
+      ? { music_id: musicId, music_title: cut(m.title, 200), music_artist: cut(m.artist, 200), music_style: ["cover", "bar", "sound", "none"].includes(m?.style) ? m.style : "cover", music_x: frac(m?.x, 0.05), music_y: frac(m?.y, 0.95), music_cover: /^https:\/\/[a-z0-9.-]*dzcdn\.net\//i.test(musicCover || "") ? musicCover : null }
       : { music_id: null, music_title: null, music_artist: null, music_cover: null, music_style: "cover", music_x: 0.05, music_y: 0.95 };
     if (!isUuid(uploadGroupId) || !originalFileId || !previewFileId) {
       const error = new Error("Dados da publicação inválidos."); error.statusCode = 400; throw error;

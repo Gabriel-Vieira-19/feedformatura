@@ -45,10 +45,20 @@ export function stopMusic() {
   notify();
 }
 
-/** Toca (ou pausa, se já for a que está tocando). O link do trecho é pedido na hora porque expira. */
-export async function toggleMusic(id) {
+/* "Música ligada": depois que a pessoa toca em uma música, o feed passa a tocar a da publicação que está na tela. */
+let enabled = false;
+const enabledListeners = new Set();
+export const musicEnabled = () => enabled;
+export function onMusicEnabled(fn) { enabledListeners.add(fn); return () => enabledListeners.delete(fn); }
+export function setMusicEnabled(value) {
+  if (enabled === value) return;
+  enabled = value;
+  if (!value) stopMusic();
+  enabledListeners.forEach(fn => fn(enabled));
+}
+
+async function start(id) {
   if (!audio) return;
-  if (currentId === id) return stopMusic();
   audio.pause();
   currentId = id;
   notify();
@@ -56,9 +66,44 @@ export async function toggleMusic(id) {
     const { preview } = await api(`/api/media?music=1&id=${encodeURIComponent(id)}`);
     if (currentId !== id) return;
     audio.src = preview;
+    if (document.hidden) { resumeId = id; return; } // o app saiu da tela enquanto carregava: toca quando voltar
     await audio.play();
   } catch (error) {
     if (currentId === id) { currentId = null; notify(); }
     throw error;
   }
+}
+
+/** Toque na música de uma publicação: liga (e toca) ou desliga tudo. O link do trecho é pedido na hora porque expira. */
+export async function toggleMusic(id) {
+  if (!audio) return;
+  if (currentId === id) { setMusicEnabled(false); return stopMusic(); }
+  setMusicEnabled(true);
+  return start(id);
+}
+
+/** Ouvir um trecho sem ligar a música do feed (usado na escolha da música). */
+export async function previewMusic(id) {
+  if (!audio) return;
+  if (currentId === id) return stopMusic();
+  return start(id);
+}
+
+/** O feed chama isto quando a publicação em foco muda: toca a música dela, ou para se ela não tiver. */
+export async function followMusic(id) {
+  if (!audio || !enabled) return;
+  if (!id) return stopMusic();
+  if (currentId !== id) return start(id);
+  if (audio.paused && !document.hidden) audio.play().catch(() => {});
+}
+
+/* Fora do app a música não continua: pausa ao sair da tela e volta quando a pessoa voltar. */
+let resumeId = null;
+if (typeof document !== "undefined" && audio) {
+  const pauseForLeave = () => { if (currentId != null) { resumeId = currentId; audio.pause(); } };
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) pauseForLeave();
+    else if (resumeId != null) { const id = resumeId; resumeId = null; if (currentId === id) audio.play().catch(() => {}); }
+  });
+  window.addEventListener("pagehide", pauseForLeave);
 }
