@@ -11,11 +11,15 @@ let context = null;
 const gains = new WeakMap();
 
 /** Ajusta o volume (0 a 1) de um <video> ou <audio> do mesmo site. */
-export function setElementVolume(element, value) {
+/** Dá para mudar o volume por código (direto ou pelo Web Audio)? Só é falso em navegadores sem nenhum dos dois. */
+export const canMixVolume = canSetVolume || (typeof window !== "undefined" && Boolean(window.AudioContext || window.webkitAudioContext));
+
+/** force: cria o ganho já, dentro de um toque (o iPhone só libera o áudio assim), mesmo com volume 1. */
+export function setElementVolume(element, value, force = false) {
   const v = Math.min(1, Math.max(0, Number(value)));
   if (!Number.isFinite(v)) return;
   if (canSetVolume) { element.volume = v; return; }
-  if (v >= 1 && !gains.has(element)) return;
+  if (v >= 1 && !force && !gains.has(element)) return;
   try {
     const AC = window.AudioContext || window.webkitAudioContext;
     if (!AC) return;

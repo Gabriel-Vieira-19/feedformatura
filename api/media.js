@@ -1,5 +1,5 @@
 import { fetchDriveMedia, getDriveAccessToken } from "../server/google-drive.js";
-import { json, methodNotAllowed } from "../server/http.js";
+import { json, methodNotAllowed, requireAdmin } from "../server/http.js";
 import { musicHandler } from "../server/music.js";
 import { getAdminSupabase } from "../server/supabase-admin.js";
 import { maxPreviewBytes } from "../server/media-types.js";
@@ -30,13 +30,16 @@ export default async function handler(req, res) {
     const photoId = String(req.query?.photo || "");
     if (!photoId) return json(res, 400, { error: "Publicação não informada." });
 
+    // Com a chave de administração, também serve publicações ocultas (o painel abre qualquer uma).
+    const isAdmin = Boolean(req.headers["x-admin-key"]);
+    if (isAdmin) requireAdmin(req);
     const supabase = getAdminSupabase();
-    const { data: photo, error } = await supabase
+    let query = supabase
       .from("photos")
       .select("preview_drive_id,preview_size_bytes,published,media_type")
-      .eq("id", photoId)
-      .eq("published", true)
-      .maybeSingle();
+      .eq("id", photoId);
+    if (!isAdmin) query = query.eq("published", true);
+    const { data: photo, error } = await query.maybeSingle();
     if (error) throw error;
     if (!photo) return json(res, 404, { error: "Publicação não encontrada." });
     const limit = maxPreviewBytes(photo.media_type);
@@ -65,13 +68,13 @@ export default async function handler(req, res) {
       res.setHeader("Content-Range", `bytes ${range.start}-${range.end}/${buffer.length}`);
       res.setHeader("Content-Length", String(slice.length));
       // Sem s-maxage: o CDN não deve guardar uma fatia como se fosse o arquivo inteiro.
-      res.setHeader("Cache-Control", "public, max-age=300");
+      res.setHeader("Cache-Control", isAdmin ? "private, no-store" : "public, max-age=300");
       return res.end(req.method === "HEAD" ? undefined : slice);
     }
 
     res.statusCode = 200;
     res.setHeader("Content-Length", String(buffer.length));
-    res.setHeader("Cache-Control", "public, max-age=300, s-maxage=3600, stale-while-revalidate=86400");
+    res.setHeader("Cache-Control", isAdmin ? "private, no-store" : "public, max-age=300, s-maxage=3600, stale-while-revalidate=86400");
     res.setHeader("Vary", "Range");
     return res.end(req.method === "HEAD" ? undefined : buffer);
   } catch (error) {

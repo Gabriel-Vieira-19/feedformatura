@@ -382,7 +382,7 @@ export class Stream {
     if (!force && id === this.focusId) return;
     this.focusId = id;
     const photo = this.photos.find(item => item.id === id);
-    followMusic(photo?.music_id || null, photo?.music_volume ?? 1).catch(error => toast(error.message || "Não foi possível tocar a música.", "error"));
+    followMusic(photo?.music_id || null, photo?.music_volume ?? 1, photo?.music_start ?? 0).catch(error => toast(error.message || "Não foi possível tocar a música.", "error"));
   }
 
   #onClick(event) {
@@ -393,7 +393,7 @@ export class Stream {
       // música e som do vídeo não tocam juntos
       this.focusId = musicButton.closest("article.print")?.dataset.id || null;
       const tapped = this.photos.find(item => item.id === musicButton.closest("article.print")?.dataset.id);
-      return toggleMusic(Number(musicButton.dataset.music), tapped?.music_volume ?? 1).catch(error => toast(error.message || "Não foi possível tocar a música.", "error"));
+      return toggleMusic(Number(musicButton.dataset.music), tapped?.music_volume ?? 1, tapped?.music_start ?? 0).catch(error => toast(error.message || "Não foi possível tocar a música.", "error"));
     }
     const soundButton = event.target.closest("[data-sound]");
     if (soundButton) return this.#toggleSound(soundButton);

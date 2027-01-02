@@ -85,6 +85,23 @@ export async function musicHandler(req, res) {
       if (!track.preview) { const error = new Error("Esta música não tem trecho disponível."); error.statusCode = 404; throw error; }
       return json(res, 200, { preview: track.preview });
     }
+    const audioId = String(url.searchParams.get("audio") || "");
+    if (audioId) {
+      // Trecho de 30 s repassado pelo nosso servidor: vindo do mesmo site, o iPhone consegue controlar o volume.
+      if (!/^\d{1,15}$/.test(audioId)) { const error = new Error("Música inválida."); error.statusCode = 400; throw error; }
+      const track = await deezer(`/track/${audioId}`);
+      const host = track.preview ? new URL(track.preview).hostname : "";
+      if (!track.preview || !/(^|\.)dzcdn\.net$/.test(host)) { const error = new Error("Esta música não tem trecho disponível."); error.statusCode = 404; throw error; }
+      const upstream = await fetch(track.preview);
+      if (!upstream.ok) { const error = new Error("Não foi possível baixar o trecho."); error.statusCode = 502; throw error; }
+      const buffer = Buffer.from(await upstream.arrayBuffer());
+      if (buffer.length > 3 * 1024 * 1024) { const error = new Error("Trecho grande demais."); error.statusCode = 413; throw error; }
+      res.statusCode = 200;
+      res.setHeader("Content-Type", "audio/mpeg");
+      res.setHeader("Content-Length", String(buffer.length));
+      res.setHeader("Cache-Control", "private, max-age=600");
+      return res.end(buffer);
+    }
     if (url.searchParams.get("sections")) {
       res.setHeader("Cache-Control", "private, max-age=3600");
       return json(res, 200, { sections: SECTIONS.map(({ key, label }) => ({ key, label })) });

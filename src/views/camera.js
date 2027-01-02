@@ -1,7 +1,7 @@
 import { filtrosConfig, getEnabledEffects } from "../camera/filtrosConfig.js";
 import { openMusicPicker } from "../ui/musicPicker.js";
-import { previewMusic, setMusicVolume, stopMusic } from "../lib/music.js";
-import { canSetVolume, setElementVolume } from "../lib/volume.js";
+import { previewMusic, seekMusic, setMusicVolume, stopMusic } from "../lib/music.js";
+import { canMixVolume, setElementVolume } from "../lib/volume.js";
 import { applyStillFilter } from "../camera/stillFilter.js";
 import { MUSIC_STYLES, musicChipInner, normalizeMusicStyle } from "../ui/musicChip.js";
 import { enableMusicDrag } from "../ui/musicDrag.js";
@@ -525,16 +525,19 @@ export async function openCamera({ restore = null, onPublished = () => {}, onSav
     bottom.querySelector('[data-act="retake"]').addEventListener("click", retake);
   }
 
-  // Sliders de volume: vídeo (só em vídeo) e música (só com música escolhida).
+  // Painel da música e do volume: trecho (sempre que há música) e volumes (só em vídeo, onde som ambiente, voz e música se misturam).
+  const mmss = t => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, "0")}`;
   function renderVolumes() {
     const box = bottom.querySelector("[data-vol]");
     if (!box || !capture) return;
     const hasVideo = capture.mediaType === "video";
     const hasMusic = Boolean(capture.music);
     box.hidden = !hasVideo && !hasMusic;
+    const start = capture.music?.start ?? 0;
     box.innerHTML = `
+      ${hasMusic ? `<label>Trecho da música<input type="range" min="0" max="24" step="1" value="${start}" data-music-start /><output data-start-out>começa em ${mmss(start)}</output></label><small>Arraste para escolher onde a música começa: você ouve o trecho enquanto arrasta.</small>` : ""}
       ${hasVideo ? `<label>Som do vídeo<input type="range" min="0" max="1" step="0.05" value="${capture.videoVolume}" data-vol-video /></label>` : ""}
-      ${hasMusic ? `<label>Música<input type="range" min="0" max="1" step="0.05" value="${capture.musicVolume}" data-vol-music ${canSetVolume ? "" : "disabled"} /></label>${canSetVolume ? "" : `<small>No iPhone o volume da música segue os botões do aparelho. Use o som do vídeo para equilibrar.</small>`}` : ""}`;
+      ${hasVideo && hasMusic ? `<label>Música<input type="range" min="0" max="1" step="0.05" value="${capture.musicVolume}" data-vol-music ${canMixVolume ? "" : "disabled"} /></label>${canMixVolume ? "" : `<small>Este navegador não deixa o app mudar o volume da música. Ajuste pelos botões do aparelho e use o Som do vídeo para equilibrar.</small>`}` : ""}`;
     box.querySelector("[data-vol-video]")?.addEventListener("input", e => {
       capture.videoVolume = Number(e.target.value);
       const v = stageEl.querySelector("video[data-review]");
@@ -543,6 +546,14 @@ export async function openCamera({ restore = null, onPublished = () => {}, onSav
     box.querySelector("[data-vol-music]")?.addEventListener("input", e => {
       capture.musicVolume = Number(e.target.value);
       setMusicVolume(capture.musicVolume);
+    });
+    let seekTimer = 0;
+    box.querySelector("[data-music-start]")?.addEventListener("input", e => {
+      const at = Number(e.target.value);
+      capture.music = { ...capture.music, start: at };
+      box.querySelector("[data-start-out]").textContent = `começa em ${mmss(at)}`;
+      clearTimeout(seekTimer);
+      seekTimer = setTimeout(() => seekMusic(capture.music.id, at, capture.musicVolume ?? 1).catch(() => {}), 180);
     });
   }
 

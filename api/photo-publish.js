@@ -20,7 +20,7 @@ function verifyFile(file, { userId, uploadGroupId, kind, folderId }) {
   );
 }
 
-const PUBLIC_FIELDS = "id,user_id,display_name,original_name,mime_type,size_bytes,width,height,likes_count,created_at,media_type,duration_ms,avatar_icon,avatar_color,avatar_layout,avatar_chars,avatar_font,avatar_fg,music_id,music_title,music_artist,music_cover,music_style,music_x,music_y,music_volume,video_volume";
+const PUBLIC_FIELDS = "id,user_id,display_name,original_name,mime_type,size_bytes,width,height,likes_count,created_at,media_type,duration_ms,avatar_icon,avatar_color,avatar_layout,avatar_chars,avatar_font,avatar_fg,music_id,music_title,music_artist,music_cover,music_style,music_x,music_y,music_volume,video_volume,music_start";
 
 export default async function handler(req, res) {
   if (req.method !== "POST") return methodNotAllowed(res, ["POST"]);
@@ -43,8 +43,8 @@ export default async function handler(req, res) {
     const frac = (v, fallback) => (Number.isFinite(Number(v)) && v !== null && v !== "" ? Math.min(1, Math.max(0, Number(v))) : fallback);
     const musicCover = cut(m?.cover, 500);
     const music = musicId
-      ? { music_id: musicId, music_title: cut(m.title, 200), music_artist: cut(m.artist, 200), music_style: ["cover", "bar", "sound", "none"].includes(m?.style) ? m.style : "cover", music_x: frac(m?.x, 0.05), music_y: frac(m?.y, 0.95), music_volume: frac(m?.volume, 1), video_volume: frac(body.videoVolume, 1), music_cover: /^https:\/\/[a-z0-9.-]*dzcdn\.net\//i.test(musicCover || "") ? musicCover : null }
-      : { music_id: null, music_title: null, music_artist: null, music_cover: null, music_style: "cover", music_x: 0.05, music_y: 0.95, music_volume: 1, video_volume: frac(body.videoVolume, 1) };
+      ? { music_id: musicId, music_title: cut(m.title, 200), music_artist: cut(m.artist, 200), music_style: ["cover", "bar", "sound", "none"].includes(m?.style) ? m.style : "cover", music_x: frac(m?.x, 0.05), music_y: frac(m?.y, 0.95), music_volume: frac(m?.volume, 1), music_start: Math.min(29, Math.max(0, Number.isFinite(Number(m?.start)) ? Math.round(Number(m.start) * 10) / 10 : 0)), video_volume: frac(body.videoVolume, 1), music_cover: /^https:\/\/[a-z0-9.-]*dzcdn\.net\//i.test(musicCover || "") ? musicCover : null }
+      : { music_id: null, music_title: null, music_artist: null, music_cover: null, music_style: "cover", music_x: 0.05, music_y: 0.95, music_volume: 1, music_start: 0, video_volume: frac(body.videoVolume, 1) };
     if (!isUuid(uploadGroupId) || !originalFileId || !previewFileId) {
       const error = new Error("Dados da publicação inválidos."); error.statusCode = 400; throw error;
     }

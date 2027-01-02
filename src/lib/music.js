@@ -1,5 +1,5 @@
 import { getAccessToken } from "./supabase.js";
-import { canSetVolume } from "./volume.js";
+import { canSetVolume, canMixVolume, setElementVolume } from "./volume.js";
 
 /* Músicas do Deezer: busca (via servidor) e um único player de trechos de 30 s, para tocar uma de cada vez. */
 
@@ -30,13 +30,21 @@ export async function artistTracks(artistId) {
 }
 
 const audio = typeof Audio !== "undefined" ? new Audio() : null;
-if (audio) { audio.loop = true; audio.preload = "none"; audio.playsInline = true; }
+if (audio) { audio.loop = false; audio.preload = "none"; audio.playsInline = true; }
+// No iPhone o volume do <audio> é ignorado. A saída: o trecho passa pelo nosso servidor (vira "do mesmo site") e o volume vai por um ganho do Web Audio.
+const viaGain = !canSetVolume && canMixVolume;
+let blobUrl = null;
+let currentStart = 0;
+// O trecho toca do ponto escolhido até o fim e recomeça dali (em vez de voltar ao 0).
+if (audio) audio.addEventListener("ended", () => { audio.currentTime = currentStart; audio.play().catch(() => {}); });
 let currentId = null;
 let musicVolume = 1;
 /** Volume da música (0 a 1). No iPhone o navegador ignora; vale o volume do aparelho. */
 export function setMusicVolume(value) {
   musicVolume = Math.min(1, Math.max(0, Number(value) || 0));
-  if (audio && canSetVolume) audio.volume = musicVolume;
+  if (!audio) return;
+  if (canSetVolume) audio.volume = musicVolume;
+  else if (viaGain) setElementVolume(audio, musicVolume, true);
 }
 const listeners = new Set();
 const notify = () => listeners.forEach(fn => fn(currentId));
@@ -64,16 +72,39 @@ export function setMusicEnabled(value) {
   enabledListeners.forEach(fn => fn(enabled));
 }
 
-async function start(id) {
+async function start(id, startAt = 0) {
   if (!audio) return;
   audio.pause();
   currentId = id;
+  currentStart = Math.max(0, Number(startAt) || 0);
   notify();
   try {
-    const { preview } = await api(`/api/media?music=1&id=${encodeURIComponent(id)}`);
+    let src;
+    if (viaGain) {
+      // mesmo que falhe, não cai para o link direto: depois que o ganho existe, áudio de outro site sai mudo
+      const token = await getAccessToken();
+      const response = await fetch(`/api/media?music=1&audio=${encodeURIComponent(id)}`, { headers: { Authorization: `Bearer ${token}` } });
+      if (!response.ok) throw new Error("Não foi possível carregar a música.");
+      const blob = await response.blob();
+      if (blobUrl) URL.revokeObjectURL(blobUrl);
+      blobUrl = URL.createObjectURL(blob);
+      src = blobUrl;
+    } else {
+      src = (await api(`/api/media?music=1&id=${encodeURIComponent(id)}`)).preview;
+    }
     if (currentId !== id) return;
-    audio.src = preview;
-    if (canSetVolume) audio.volume = musicVolume;
+    audio.src = src;
+    setMusicVolume(musicVolume);
+    if (currentStart > 0) {
+      await new Promise(resolve => {
+        const done = () => { audio.removeEventListener("loadedmetadata", done); resolve(); };
+        audio.addEventListener("loadedmetadata", done);
+        audio.load();
+        setTimeout(done, 4000);
+      });
+      if (currentId !== id) return;
+      try { audio.currentTime = currentStart; } catch { /* sem busca: toca do começo */ }
+    }
     if (document.hidden) { resumeId = id; return; } // o app saiu da tela enquanto carregava: toca quando voltar
     await audio.play();
   } catch (error) {
@@ -82,29 +113,43 @@ async function start(id) {
   }
 }
 
+/** Pula para outro ponto do trecho que já está tocando (ou começa dali). Usado ao arrastar o seletor de trecho. */
+export async function seekMusic(id, startAt = 0, volume = 1) {
+  if (!audio) return;
+  setMusicVolume(volume);
+  const at = Math.max(0, Number(startAt) || 0);
+  if (currentId === id && audio.src) {
+    currentStart = at;
+    try { audio.currentTime = at; } catch { /* ignora */ }
+    if (audio.paused && !document.hidden) await audio.play().catch(() => {});
+    return;
+  }
+  return start(id, at);
+}
+
 /** Toque na música de uma publicação: liga (e toca) ou desliga tudo. O link do trecho é pedido na hora porque expira. */
-export async function toggleMusic(id, volume = 1) {
+export async function toggleMusic(id, volume = 1, startAt = 0) {
   if (!audio) return;
   setMusicVolume(volume);
   if (currentId === id) { setMusicEnabled(false); return stopMusic(); }
   setMusicEnabled(true);
-  return start(id);
+  return start(id, startAt);
 }
 
 /** Ouvir um trecho sem ligar a música do feed (usado na escolha da música). */
-export async function previewMusic(id, volume = 1) {
+export async function previewMusic(id, volume = 1, startAt = 0) {
   if (!audio) return;
   setMusicVolume(volume);
   if (currentId === id) return stopMusic();
-  return start(id);
+  return start(id, startAt);
 }
 
 /** O feed chama isto quando a publicação em foco muda: toca a música dela, ou para se ela não tiver. */
-export async function followMusic(id, volume = 1) {
+export async function followMusic(id, volume = 1, startAt = 0) {
   if (!audio || !enabled) return;
   setMusicVolume(volume);
   if (!id) return stopMusic();
-  if (currentId !== id) return start(id);
+  if (currentId !== id) return start(id, startAt);
   if (audio.paused && !document.hidden) audio.play().catch(() => {});
 }
 

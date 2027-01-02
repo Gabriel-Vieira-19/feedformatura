@@ -562,3 +562,7 @@ img, video { -webkit-user-drag: none; }
 .studio-music { position: absolute; left: 50%; transform: translateX(-50%); top: calc(.5rem + env(safe-area-inset-top)); z-index: 5; max-width: calc(100% - 9rem); display: flex; }
 .studio-music[hidden] { display: none; }
 .studio-music .music-add { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.collage-music-row .music-start { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: .5rem; margin-top: .5rem; font-size: .8rem; color: var(--color-balada); }
+.collage-music-row .music-start input { width: 100%; accent-color: var(--color-balada); }
+.review-vol output { font-size: .75rem; color: var(--color-neblina); white-space: nowrap; }
+.review-vol label:has([data-music-start]) { grid-template-columns: 6.5rem 1fr auto; }

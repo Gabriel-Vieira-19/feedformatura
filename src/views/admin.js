@@ -1,19 +1,28 @@
 import { config, splitEventTitle } from "../config.js";
 import { escapeHtml, formatBytes } from "../lib/utils.js";
 import { confirmDialog } from "../ui/dialog.js";
+import { openViewer } from "../ui/viewer.js";
 
 const KEY_STORAGE = "feed_admin_key";
 
+// Tipo real da publicação: o campo media_type e, se ele vier vazio ou como foto, o tipo do arquivo.
+function mediaKind(photo) {
+  if (photo.media_type === "boomerang") return "boomerang";
+  if (photo.media_type === "video" || String(photo.mime_type || "").startsWith("video/")) return "video";
+  return "photo";
+}
+
 function photoRow(photo) {
-  const kind = photo.media_type === "boomerang" ? "boomerang" : photo.media_type === "video" ? "vídeo" : "foto";
+  const type = mediaKind(photo);
+  const kind = type === "boomerang" ? "boomerang" : type === "video" ? "vídeo" : "foto";
   const thumb = !photo.published
     ? "oculta"
-    : photo.media_type === "boomerang" || photo.media_type === "video"
-      ? `<video src="/api/media?photo=${encodeURIComponent(photo.id)}" muted playsinline preload="metadata"></video>`
+    : type !== "photo"
+      ? `<video src="/api/media?photo=${encodeURIComponent(photo.id)}#t=0.1" muted loop autoplay playsinline preload="auto"></video>`
       : `<img src="/api/media?photo=${encodeURIComponent(photo.id)}" alt="" loading="lazy" />`;
   return `
     <article class="admin-item" data-photo="${photo.id}">
-      <div class="thumb">${thumb}</div>
+      <div class="thumb" data-open title="Toque para ver em tamanho maior">${thumb}</div>
       <div class="meta">
         <strong>${escapeHtml(photo.display_name)}</strong>
         <small>${escapeHtml(new Date(photo.created_at).toLocaleString("pt-BR"))}</small>
@@ -120,6 +129,7 @@ export function mountAdmin(root) {
     }
   }
 
+  let adminPhotos = [];
   async function load() {
     say("Carregando o painel");
     try {
@@ -135,6 +145,7 @@ export function mountAdmin(root) {
         [data.stats.hidden, "ocultas"],
         [formatBytes(data.stats.storageBytes), "no Drive"],
       ].map(([value, label]) => `<div class="stat"><b>${escapeHtml(String(value))}</b><span>${label}</span></div>`).join("");
+      adminPhotos = data.recentPhotos || [];
       root.querySelector("#photos").innerHTML = data.recentPhotos.length
         ? data.recentPhotos.map(photoRow).join("")
         : `<div class="status-line">Ainda não há publicações.</div>`;
@@ -197,7 +208,26 @@ export function mountAdmin(root) {
 
   root.querySelector("#photos").addEventListener("click", async event => {
     const button = event.target.closest("[data-action]");
-    if (!button) return;
+    if (!button) {
+      // Toque na publicação: abre em tela cheia. As ocultas são buscadas com a chave de administração.
+      const item = event.target.closest(".admin-item");
+      if (!item) return;
+      const photo = adminPhotos.find(p => p.id === item.dataset.photo);
+      if (!photo) return;
+      const type = mediaKind(photo);
+      try {
+        let url = `/api/media?photo=${encodeURIComponent(photo.id)}`;
+        if (!photo.published) {
+          const response = await fetch(url, { headers: { "X-Admin-Key": sessionStorage.getItem(KEY_STORAGE) || "" } });
+          if (!response.ok) throw new Error("Não foi possível abrir esta publicação.");
+          url = URL.createObjectURL(await response.blob());
+        }
+        openViewer({ ...photo, media_type: type, preview_url: url });
+      } catch (error) {
+        say(error.message);
+      }
+      return;
+    }
     const { action, id } = button.dataset;
     if (action === "delete" && !(await confirmDialog({ title: "Excluir publicação", message: "Ela sai do feed e do Google Drive. Não dá para desfazer.", confirmLabel: "Excluir", danger: true }))) return;
     button.disabled = true;
