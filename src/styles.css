@@ -566,3 +566,7 @@ img, video { -webkit-user-drag: none; }
 .collage-music-row .music-start input { width: 100%; accent-color: var(--color-balada); }
 .review-vol output { font-size: .75rem; color: var(--color-neblina); white-space: nowrap; }
 .review-vol label:has([data-music-start]) { grid-template-columns: 6.5rem 1fr auto; }
+.viewer-frame { width: min(100vw, calc(100dvh * var(--vr, .8))); aspect-ratio: var(--vr, .8); max-height: 100dvh; background: transparent; }
+.viewer-frame > img:not(.print-fill), .viewer-frame > video { touch-action: pinch-zoom; }
+.admin-item .thumb { position: relative; }
+.admin-item .thumb-note { position: absolute; right: .2rem; bottom: .2rem; width: 1.2rem; height: 1.2rem; display: grid; place-items: center; border-radius: 50%; background: rgba(35,2,9,.75); color: var(--color-balada); font-size: .75rem; }

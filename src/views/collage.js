@@ -2,7 +2,7 @@ import { layouts, themes, getLayout } from "../collage/layouts.js";
 import { collageToBlob, drawCollage, hitSlot, loadBitmap } from "../collage/compose.js";
 import { DEFAULT_FRAME, autoFrame, cropSize } from "../collage/faceFrame.js";
 import { openMusicPicker } from "../ui/musicPicker.js";
-import { seekMusic, stopMusic } from "../lib/music.js";
+import { stopMusic } from "../lib/music.js";
 import { publishCapture } from "../lib/drive.js";
 import { beginEarly } from "../camera/earlyStream.js";
 import { requestMotionPermission } from "../camera/orientation.js";
@@ -252,20 +252,10 @@ export function openCollageEditor(layout, { getUserId = () => null, onPublished 
     musicLayer.hidden = true;
     musicLayer.innerHTML = "";
     musicRow.innerHTML = music
-      ? `<div class="music-styles"><span class="music-picked">♪ ${escapeHtml(music.title)}</span><button type="button" data-music-swap>Trocar</button><button type="button" data-music-remove>Tirar ✕</button></div><label class="music-start">Trecho<input type="range" min="0" max="24" step="1" value="${music.start || 0}" data-music-start /><output>começa em 0:${String(Math.floor(music.start || 0)).padStart(2, "0")}</output></label>`
+      ? `<div class="music-styles"><span class="music-picked">♪ ${escapeHtml(music.title)}</span><button type="button" data-music-swap>Trocar</button><button type="button" data-music-remove>Tirar ✕</button></div>`
       : `<button class="music-add" type="button" data-music-add>♪ Adicionar música</button>`;
   }
-  const pickMusic = () => openMusicPicker(root, { onPick: track => { music = { ...track, style: "none", x: 0.05, y: 0.95, start: 0 }; renderMusic(); } });
-  let seekTimer = 0;
-  musicRow.addEventListener("input", event => {
-    const range = event.target.closest("[data-music-start]");
-    if (!range || !music) return;
-    const at = Number(range.value);
-    music = { ...music, start: at };
-    range.nextElementSibling.textContent = `começa em 0:${String(at).padStart(2, "0")}`;
-    clearTimeout(seekTimer);
-    seekTimer = setTimeout(() => seekMusic(music.id, at, 1).catch(() => {}), 180);
-  });
+  const pickMusic = () => openMusicPicker(root, { onPick: track => { music = { ...track, style: "none", x: 0.05, y: 0.95 }; renderMusic(); } });
   musicRow.addEventListener("click", event => {
     if (busy) return;
     if (event.target.closest("[data-music-add], [data-music-swap]")) return pickMusic();

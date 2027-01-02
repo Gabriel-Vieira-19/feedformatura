@@ -22,11 +22,12 @@ function photoRow(photo) {
       : `<img src="/api/media?photo=${encodeURIComponent(photo.id)}" alt="" loading="lazy" />`;
   return `
     <article class="admin-item" data-photo="${photo.id}">
-      <div class="thumb" data-open title="Toque para ver em tamanho maior">${thumb}</div>
+      <div class="thumb" data-open title="Toque para ver em tamanho maior">${thumb}${photo.music_id ? `<span class="thumb-note">♪</span>` : ""}</div>
       <div class="meta">
         <strong>${escapeHtml(photo.display_name)}</strong>
         <small>${escapeHtml(new Date(photo.created_at).toLocaleString("pt-BR"))}</small>
         <small>${kind}, ${formatBytes(Number(photo.size_bytes || 0))}, ${Number(photo.likes_count || 0)} curtidas, ${photo.published ? "visível no feed" : "oculta do feed"}</small>
+        ${photo.music_id ? `<small>♪ ${escapeHtml(photo.music_title || "Música")}${photo.music_artist ? ` · ${escapeHtml(photo.music_artist)}` : ""}${photo.music_drive_id ? " · versão com música no Drive" : ""}</small>` : ""}
         <div class="admin-row">
           <button class="btn btn-ghost btn-small" type="button" data-action="${photo.published ? "hide" : "show"}" data-id="${photo.id}">${photo.published ? "Ocultar" : "Mostrar de novo"}</button>
           <button class="btn btn-danger btn-small" type="button" data-action="delete" data-id="${photo.id}">Excluir</button>
@@ -222,7 +223,7 @@ export function mountAdmin(root) {
           if (!response.ok) throw new Error("Não foi possível abrir esta publicação.");
           url = URL.createObjectURL(await response.blob());
         }
-        openViewer({ ...photo, media_type: type, preview_url: url });
+        openViewer({ ...photo, media_type: type, preview_url: url }, { playMusic: true });
       } catch (error) {
         say(error.message);
       }

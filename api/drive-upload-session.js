@@ -33,16 +33,19 @@ export default async function handler(req, res) {
 
     if (!isUuid(uploadGroupId)) fail(400, "Identificador de upload inválido.");
     if (!Number.isInteger(size) || size <= 0) fail(400, "Tamanho de arquivo inválido.");
-    if (!["original", "preview"].includes(kind)) fail(400, "Tipo de upload inválido.");
+    if (!["original", "preview", "withmusic"].includes(kind)) fail(400, "Tipo de upload inválido.");
     if (kind === "original" && size > MAX_ORIGINAL_BYTES) fail(413, "O arquivo original ultrapassa 30 MB.");
     if (kind === "preview" && size > maxPreviewBytes(mediaType)) fail(413, mediaType === "video" ? "A prévia do vídeo ultrapassa 3,8 MB." : "A prévia ultrapassa 2 MB.");
-    if (!validateUploadMime({ kind, mediaType, mimeType })) {
+    if (kind === "withmusic") {
+      if (size > MAX_ORIGINAL_BYTES) fail(413, "A versão com música ultrapassa 30 MB.");
+      if (!["video/mp4", "video/webm"].includes(mimeType)) fail(400, "A versão com música precisa ser MP4 ou WebM.");
+    } else if (!validateUploadMime({ kind, mediaType, mimeType })) {
       fail(400, mediaType === "boomerang" || mediaType === "video" ? "O vídeo precisa ser MP4 ou WebM." : "Formato de arquivo não aceito.");
     }
 
     const accessToken = await getDriveAccessToken();
     const folders = await ensureDriveFolders(accessToken, await getUserTurma(user.id));
-    const folderId = kind === "original" ? folders.originalsId : folders.previewsId;
+    const folderId = kind === "original" ? folders.originalsId : kind === "withmusic" ? folders.musicId : folders.previewsId;
 
     // Idempotência: se este upload já terminou numa tentativa anterior,
     // reaproveitamos o arquivo existente em vez de criar outra cópia no Drive.

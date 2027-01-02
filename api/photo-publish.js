@@ -30,6 +30,7 @@ export default async function handler(req, res) {
     const uploadGroupId = String(body.uploadGroupId || "");
     const originalFileId = String(body.originalFileId || "");
     const previewFileId = String(body.previewFileId || "");
+    const musicFileId = String(body.musicFileId || "");
     const mediaType = parseMediaType(body.mediaType);
     const durationMs = mediaType === MEDIA_BOOMERANG
       ? Math.min(MAX_BOOMERANG_MS, Math.max(0, Math.round(Number(body.durationMs) || 0))) || null
@@ -90,6 +91,15 @@ export default async function handler(req, res) {
       const error = new Error("O tipo dos arquivos não corresponde à publicação."); error.statusCode = 400; throw error;
     }
 
+    // Versão "com música" (vídeo com a faixa e o som), guardada no Drive numa pasta separada. Opcional.
+    let musicDriveId = null;
+    if (musicFileId && musicId) {
+      try {
+        const withMusic = await getDriveFile(accessToken, musicFileId);
+        if (verifyFile(withMusic, { userId: user.id, uploadGroupId, kind: "withmusic", folderId: folders.musicId })) musicDriveId = withMusic.id;
+      } catch (error) { console.warn("Versão com música ignorada:", error.message); }
+    }
+
     const { data: profile, error: profileError } = await supabase
       .from("profiles")
       .select("display_name,avatar_icon,avatar_color,avatar_layout,avatar_chars,avatar_font,avatar_fg")
@@ -122,6 +132,7 @@ export default async function handler(req, res) {
       width: driveWidth,
       height: driveHeight,
       published: true,
+      music_drive_id: musicDriveId,
       ...music,
     };
 

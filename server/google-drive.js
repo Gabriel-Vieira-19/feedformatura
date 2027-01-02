@@ -5,6 +5,7 @@ const DRIVE_SCOPE = "https://www.googleapis.com/auth/drive.file";
 const ROOT_FOLDER_NAME = "Revela Formatura";
 const ORIGINALS_FOLDER_NAME = "Originais";
 const PREVIEWS_FOLDER_NAME = "Prévias";
+const MUSIC_FOLDER_NAME = "Originais com música";
 
 /* Pastas por turma: Revela Formatura / 3º ano / Originais e Prévias (idem para o 9º ano). */
 export const TURMA_FOLDERS = Object.freeze({ "3ano": "3º ano", "9ano": "9º ano" });
@@ -163,21 +164,25 @@ export async function ensureDriveFolders(accessToken, turma = "") {
   const label = TURMA_FOLDERS[key] || SEM_TURMA_FOLDER_NAME;
   const rootId = await ensureRootFolder(accessToken);
 
-  const names = { turma: `google_drive_${key}_folder_id`, originals: `google_drive_${key}_originals_folder_id`, previews: `google_drive_${key}_previews_folder_id` };
+  const names = { turma: `google_drive_${key}_folder_id`, originals: `google_drive_${key}_originals_folder_id`, previews: `google_drive_${key}_previews_folder_id`, music: `google_drive_${key}_music_folder_id` };
   let turmaId = await getSetting(names.turma);
   let originalsId = await getSetting(names.originals);
   let previewsId = await getSetting(names.previews);
+  let musicId = await getSetting(names.music);
 
   if (!(await folderIsValid(accessToken, turmaId))) {
     turmaId = (await createFolder(accessToken, label, rootId)).id;
     originalsId = null;
     previewsId = null;
+    musicId = null;
   }
   if (!(await folderIsValid(accessToken, originalsId))) originalsId = (await createFolder(accessToken, ORIGINALS_FOLDER_NAME, turmaId)).id;
   if (!(await folderIsValid(accessToken, previewsId))) previewsId = (await createFolder(accessToken, PREVIEWS_FOLDER_NAME, turmaId)).id;
 
-  await setSettings({ [names.turma]: turmaId, [names.originals]: originalsId, [names.previews]: previewsId });
-  return { rootId, turmaId, originalsId, previewsId, folderName: ROOT_FOLDER_NAME };
+  if (!(await folderIsValid(accessToken, musicId))) musicId = (await createFolder(accessToken, MUSIC_FOLDER_NAME, turmaId)).id;
+
+  await setSettings({ [names.turma]: turmaId, [names.originals]: originalsId, [names.previews]: previewsId, [names.music]: musicId });
+  return { rootId, turmaId, originalsId, previewsId, musicId, folderName: ROOT_FOLDER_NAME };
 }
 
 /** Cria as pastas das duas turmas de uma vez (ao conectar o Drive e no painel). */

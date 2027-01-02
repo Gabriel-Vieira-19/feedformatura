@@ -45,7 +45,7 @@ export default async function handler(req, res) {
       calculateStorageBytes(),
       supabase
         .from("photos")
-        .select("id,user_id,display_name,mime_type,size_bytes,preview_size_bytes,likes_count,published,created_at,media_type")
+        .select("id,user_id,display_name,mime_type,size_bytes,preview_size_bytes,likes_count,published,created_at,media_type,width,height,duration_ms,music_id,music_title,music_artist,music_cover,music_style,music_x,music_y,music_volume,video_volume,music_drive_id")
         .order("created_at", { ascending: false })
         .limit(60),
     ]);

@@ -3,9 +3,16 @@ import { canSetVolume, canMixVolume, setElementVolume } from "./volume.js";
 
 /* Músicas do Deezer: busca (via servidor) e um único player de trechos de 30 s, para tocar uma de cada vez. */
 
+// No painel do administrador não há login de participante: vale a chave de administração.
+async function authHeaders() {
+  let adminKey = "";
+  try { adminKey = sessionStorage.getItem("feed_admin_key") || ""; } catch { /* sem armazenamento */ }
+  if (adminKey) return { "X-Admin-Key": adminKey };
+  return { Authorization: `Bearer ${await getAccessToken()}` };
+}
+
 async function api(path) {
-  const token = await getAccessToken();
-  const response = await fetch(path, { headers: { Authorization: `Bearer ${token}` } });
+  const response = await fetch(path, { headers: await authHeaders() });
   const data = await response.json().catch(() => ({}));
   if (!response.ok) throw new Error(data.error || `Erro ${response.status}.`);
   return data;
@@ -82,8 +89,7 @@ async function start(id, startAt = 0) {
     let src;
     if (viaGain) {
       // mesmo que falhe, não cai para o link direto: depois que o ganho existe, áudio de outro site sai mudo
-      const token = await getAccessToken();
-      const response = await fetch(`/api/media?music=1&audio=${encodeURIComponent(id)}`, { headers: { Authorization: `Bearer ${token}` } });
+      const response = await fetch(`/api/media?music=1&audio=${encodeURIComponent(id)}`, { headers: await authHeaders() });
       if (!response.ok) throw new Error("Não foi possível carregar a música.");
       const blob = await response.blob();
       if (blobUrl) URL.revokeObjectURL(blobUrl);

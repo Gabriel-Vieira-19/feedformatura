@@ -1,5 +1,6 @@
 import { handleError, json, methodNotAllowed } from "./http.js";
 import { requireUser } from "./supabase-admin.js";
+import { requireAdmin } from "./http.js";
 import { SECTIONS } from "./musicLibrary.js";
 
 /*
@@ -76,7 +77,8 @@ async function loadSection(section) {
 export async function musicHandler(req, res) {
   if (req.method !== "GET") return methodNotAllowed(res, ["GET"]);
   try {
-    await requireUser(req);
+    if (req.headers["x-admin-key"]) requireAdmin(req); // o painel do administrador também ouve as músicas
+    else await requireUser(req);
     const url = new URL(req.url, "http://x");
     const id = String(url.searchParams.get("id") || "");
     if (id) {
@@ -100,6 +102,22 @@ export async function musicHandler(req, res) {
       res.setHeader("Content-Type", "audio/mpeg");
       res.setHeader("Content-Length", String(buffer.length));
       res.setHeader("Cache-Control", "private, max-age=600");
+      return res.end(buffer);
+    }
+    const coverId = String(url.searchParams.get("cover") || "");
+    if (coverId) {
+      // Capa repassada pelo servidor para poder ser desenhada no vídeo "com música" sem bloqueio do navegador.
+      if (!/^\d{1,15}$/.test(coverId)) { const error = new Error("Música inválida."); error.statusCode = 400; throw error; }
+      const track = await deezer(`/track/${coverId}`);
+      const src = track.album?.cover_medium || track.album?.cover || "";
+      if (!src || !/(^|\.)dzcdn\.net$/.test(new URL(src).hostname)) { const error = new Error("Sem capa."); error.statusCode = 404; throw error; }
+      const upstream = await fetch(src);
+      if (!upstream.ok) { const error = new Error("Capa indisponível."); error.statusCode = 502; throw error; }
+      const buffer = Buffer.from(await upstream.arrayBuffer());
+      res.statusCode = 200;
+      res.setHeader("Content-Type", upstream.headers.get("Content-Type") || "image/jpeg");
+      res.setHeader("Content-Length", String(buffer.length));
+      res.setHeader("Cache-Control", "private, max-age=3600");
       return res.end(buffer);
     }
     if (url.searchParams.get("sections")) {

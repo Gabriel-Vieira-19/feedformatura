@@ -1,6 +1,7 @@
 import { config } from "../config.js";
 import { getAccessToken } from "./supabase.js";
 import { wait } from "./utils.js";
+import { renderMusicVersion, unlockAudio } from "./musicVersion.js";
 
 const PHOTO_PREVIEW_TYPE = "image/jpeg";
 
@@ -192,6 +193,8 @@ async function uploadOrReuse(session, blob, onProgress) {
  */
 export async function publishCapture(capture, onProgress) {
   const { blob, mediaType, uploadGroupId } = capture;
+  // O áudio precisa ser liberado já, dentro do toque em Publicar (iPhone); é usado mais adiante para a versão com música.
+  const audioContext = capture.music?.id ? unlockAudio() : null;
   const mime = baseMime(blob.type);
   const stamp = new Date().toISOString().replace(/[-:T.Z]/g, "").slice(0, 14);
   const prefix = mediaType === "boomerang" ? "boomerang" : mediaType === "video" ? "video" : "foto";
@@ -236,7 +239,30 @@ export async function publishCapture(capture, onProgress) {
     onProgress?.({ label: "Enviando a prévia", value: 0.76 + ratio * 0.16 });
   });
 
-  onProgress?.({ label: "Publicando no feed", value: 0.94 });
+  // Versão "com música" para o Drive (pasta separada). Se o aparelho não conseguir gerar, a publicação sai sem ela.
+  let musicFile = null;
+  if (capture.music?.id) {
+    try {
+      const music = { ...capture.music, volume: undefined };
+      const rendered = await renderMusicVersion({
+        blob, mediaType, music,
+        musicVolume: mediaType === "video" ? capture.musicVolume ?? 1 : 1,
+        videoVolume: capture.videoVolume ?? 1,
+        audioContext,
+        onProgress: ratio => onProgress?.({ label: "Gerando a versão com música (não feche a tela)", value: 0.92 + ratio * 0.05 }),
+      });
+      if (rendered) {
+        const renderedMime = baseMime(rendered.type);
+        const session = await createUploadSession({ kind: "withmusic", mediaType, uploadGroupId, filename: `${prefix}-${stamp}-com-musica.${extensionFromMime(renderedMime)}`, mimeType: renderedMime, size: rendered.size });
+        musicFile = await uploadOrReuse(session, rendered, () => {});
+      }
+    } catch (error) {
+      console.warn("Versão com música não enviada:", error);
+    }
+  }
+  audioContext?.close?.().catch(() => {});
+
+  onProgress?.({ label: "Publicando no feed", value: 0.98 });
   const published = await apiFetch("/api/photo-publish", {
     method: "POST",
     body: JSON.stringify({
@@ -244,9 +270,10 @@ export async function publishCapture(capture, onProgress) {
       mediaType,
       originalFileId: original.id,
       previewFileId: preview.id,
+      musicFileId: musicFile?.id || null,
       durationMs: capture.durationMs || null,
       videoVolume: capture.videoVolume,
-      music: capture.music ? { id: capture.music.id, title: capture.music.title, artist: capture.music.artist, cover: capture.music.cover, style: capture.music.style || "cover", x: capture.music.x, y: capture.music.y, volume: capture.music.volume ?? capture.musicVolume, start: capture.music.start } : null,
+      music: capture.music ? { id: capture.music.id, title: capture.music.title, artist: capture.music.artist, cover: capture.music.cover, style: capture.music.style || "cover", x: capture.music.x, y: capture.music.y, volume: capture.music.volume ?? capture.musicVolume } : null,
       width,
       height,
     }),
