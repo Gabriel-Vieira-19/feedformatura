@@ -58,6 +58,7 @@ export async function openCamera({ restore = null, onPublished = () => {}, onSav
         <button class="round-btn glass" type="button" data-act="flip" aria-label="Virar câmera">${icons.flip}</button>
       </div>
     </div>
+    <div class="studio-music" data-topmusic hidden></div>
     <div class="studio-rail" data-rail></div>
     <div class="studio-bottom" data-bottom></div>
     <div class="screen-flash" data-screenflash aria-hidden="true"></div>`;
@@ -72,6 +73,7 @@ export async function openCamera({ restore = null, onPublished = () => {}, onSav
   const recBar = root.querySelector("[data-recbar]");
   const bottom = root.querySelector("[data-bottom]");
   const rail = root.querySelector("[data-rail]");
+  const topMusic = root.querySelector("[data-topmusic]");
   const flipButton = root.querySelector('[data-act="flip"]');
   const flashButton = root.querySelector('[data-act="flash"]');
   const screenFlash = root.querySelector("[data-screenflash]");
@@ -206,11 +208,26 @@ export async function openCamera({ restore = null, onPublished = () => {}, onSav
   });
 
   /* ---------- painel inferior: controles ---------- */
+  // Música no alto: em vídeo/boomerang já antes de gravar; na foto só aparece depois de tirada (na revisão).
+  function renderTopMusic() {
+    const show = !pick && !capture && !recording && mode !== "photo";
+    topMusic.hidden = !show;
+    if (!show) return;
+    topMusic.innerHTML = chosenMusic
+      ? `<button type="button" class="music-add" data-topmusic-act>♪ ${escapeHtml(chosenMusic.title || "Música")} · tirar</button>`
+      : `<button type="button" class="music-add" data-topmusic-act>♪ Música</button>`;
+    topMusic.querySelector("button").onclick = () => {
+      if (busy) return;
+      if (chosenMusic) { chosenMusic = null; stopMusic(); renderTopMusic(); return; }
+      openMusicPicker(root, { onPick: track => { chosenMusic = { x: 0.05, y: 0.95, style: "cover", ...track }; renderTopMusic(); previewMusic(track.id, 1); } });
+    };
+  }
+
   function renderControls() {
+    renderTopMusic();
     rail.hidden = false;
     rail.innerHTML = `
       <button class="rail-btn" type="button" data-panel="filters" aria-pressed="${panel === "filters"}"><span class="glass">${icons.palette}</span><small>Filtros</small></button>
-      ${pick ? "" : `<button class="rail-btn" type="button" data-act="music" aria-pressed="${Boolean(chosenMusic)}"><span class="glass">♪</span><small>${chosenMusic ? "Música ✓" : "Música"}</small></button>`}
       ${effects.length ? `<button class="rail-btn" type="button" data-panel="effects" aria-pressed="${panel === "effects"}"><span class="glass">${icons.sparkle}</span><small>Efeitos</small></button>` : ""}`;
     bottom.innerHTML = `
       <div data-panel-body></div>
@@ -273,15 +290,6 @@ export async function openCamera({ restore = null, onPublished = () => {}, onSav
       panel = panel === target.dataset.panel ? null : target.dataset.panel;
       rail.querySelectorAll("[data-panel]").forEach(el => el.setAttribute("aria-pressed", String(el.dataset.panel === panel)));
       renderPanelBody();
-    } else if (target.dataset.act === "music") {
-      if (chosenMusic) {
-        chosenMusic = null;
-        stopMusic();
-        toast("Música tirada.");
-        renderControls();
-      } else {
-        openMusicPicker(root, { onPick: track => { chosenMusic = { x: 0.05, y: 0.95, style: "cover", ...track }; toast("Música escolhida. Ela entra na publicação."); renderControls(); } });
-      }
     } else if (target.dataset.mode) {
       mode = target.dataset.mode;
       bottom.querySelectorAll("[data-mode]").forEach(el => el.setAttribute("aria-pressed", String(el.dataset.mode === mode)));
@@ -494,6 +502,7 @@ export async function openCamera({ restore = null, onPublished = () => {}, onSav
     }
     setTopButtons(false);
     rail.hidden = true;
+    topMusic.hidden = true;
 
     bottom.innerHTML = `
       <div class="upload-info" data-info hidden>
