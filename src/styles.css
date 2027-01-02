@@ -573,3 +573,6 @@ img, video { -webkit-user-drag: none; }
 .admin-list.is-grid { display: grid; gap: .6rem; grid-template-columns: 1fr; }
 .admin-item .thumb.print-media { cursor: pointer; border-radius: 12px; }
 .admin-item .thumb .music-layer .music-chip { pointer-events: auto; }
+.flash-hint { position: absolute; left: 0; right: 0; top: calc(3.7rem + env(safe-area-inset-top)); z-index: 5; text-align: center; font-size: .68rem; color: rgba(244,226,207,.55); pointer-events: none; padding: 0 1rem; }
+.flash-hint[hidden] { display: none; }
+.review-filters { margin: 0 0 .6rem; }

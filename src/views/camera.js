@@ -59,6 +59,7 @@ export async function openCamera({ restore = null, onPublished = () => {}, onSav
       </div>
     </div>
     <div class="studio-music" data-topmusic hidden></div>
+    <div class="flash-hint" data-flashhint hidden>Dica: o brilho do celular regula a força do flash da frente</div>
     <div class="studio-rail" data-rail></div>
     <div class="studio-bottom" data-bottom></div>
     <div class="screen-flash" data-screenflash aria-hidden="true"></div>`;
@@ -74,6 +75,7 @@ export async function openCamera({ restore = null, onPublished = () => {}, onSav
   const bottom = root.querySelector("[data-bottom]");
   const rail = root.querySelector("[data-rail]");
   const topMusic = root.querySelector("[data-topmusic]");
+  const flashHint = root.querySelector("[data-flashhint]");
   const flipButton = root.querySelector('[data-act="flip"]');
   const flashButton = root.querySelector('[data-act="flash"]');
   const screenFlash = root.querySelector("[data-screenflash]");
@@ -105,6 +107,7 @@ export async function openCamera({ restore = null, onPublished = () => {}, onSav
   const flashAvailable = () => Boolean(studio) && (studio.facing === "user" ? mode !== "video" : studio.torchSupported);
   const refreshFlashButton = () => {
     flashButton.hidden = !topVisible || !flashAvailable();
+    flashHint.hidden = flashButton.hidden || studio?.facing !== "user";
     flashButton.setAttribute("aria-pressed", String(flashOn));
     flashButton.setAttribute("aria-label", flashOn ? "Flash ligado" : "Flash desligado");
   };
@@ -500,6 +503,8 @@ export async function openCamera({ restore = null, onPublished = () => {}, onSav
       videoSize = { width: capture.width, height: capture.height };
       layoutStage();
     }
+    capture.originalBlob = capture.originalBlob || capture.blob; // para voltar ao "Original" depois de um filtro
+    capture.originalPreview = capture.originalPreview !== undefined ? capture.originalPreview : capture.previewBlob || null;
     if (!pick && !capture.music && chosenMusic) capture.music = chosenMusic;
     chosenMusic = null;
     capture.musicVolume = capture.musicVolume ?? 1;
@@ -531,7 +536,7 @@ export async function openCamera({ restore = null, onPublished = () => {}, onSav
         <p data-hint>Não feche esta tela. Se a internet cair, a próxima tentativa continua de onde parou.</p>
       </div>
       <div class="review-vol" data-vol></div>
-      ${capture.filterable ? `<div class="rail review-filters" data-rfilters>${presets().map(p => chip({ id: p.id, label: p.label, group: "rfilter", swatch: p.swatch, pressed: (capture.presetId || "original") === p.id })).join("")}</div>` : ""}
+      ${`<div class="rail review-filters" data-rfilters>${presets().map(p => chip({ id: p.id, label: p.label, group: "rfilter", swatch: p.swatch, pressed: (capture.presetId || "original") === p.id })).join("")}</div>`}
       <div class="review-actions">
         <button class="btn btn-primary btn-block" type="button" data-act="publish">${pick ? "Usar esta foto" : "Publicar no feed"}</button>
         ${pick ? "" : `<button class="btn btn-ghost btn-block" type="button" data-act="draft">${capture.draftId ? "Salvar alterações no rascunho" : "Salvar em Meus cliques (sem publicar)"}</button>`}
@@ -569,24 +574,63 @@ export async function openCamera({ restore = null, onPublished = () => {}, onSav
   let filterToken = 0;
   async function onReviewFilter(event) {
     const b = event.target.closest("[data-rfilter]");
-    if (!b || !capture?.originalBlob) return;
+    if (!b || !capture?.originalBlob || busy) return;
+    const id = b.dataset.rfilter;
+    if ((capture.presetId || "original") === id) return;
     const token = ++filterToken;
-    b.parentElement.querySelectorAll("[data-rfilter]").forEach(el => el.setAttribute("aria-pressed", String(el === b)));
-    try {
-      const id = b.dataset.rfilter;
-      const out = id === "original" ? capture.originalBlob : await applyStillFilter(capture.originalBlob, id);
-      if (token !== filterToken || !capture) return;
-      capture.blob = out;
-      capture.presetId = id;
+    const chips = b.parentElement.querySelectorAll("[data-rfilter]");
+    chips.forEach(el => el.setAttribute("aria-pressed", String(el === b)));
+    const isVideo = capture.mediaType !== "photo";
+    const setMedia = () => {
       if (reviewUrl) URL.revokeObjectURL(reviewUrl);
-      reviewUrl = URL.createObjectURL(out);
-      const img = stageEl.querySelector("img[data-review]");
-      if (img) img.src = reviewUrl;
+      reviewUrl = URL.createObjectURL(capture.blob);
+      const el = stageEl.querySelector("[data-review]");
+      if (!el) return;
+      el.src = reviewUrl;
+      if (el.tagName === "VIDEO") {
+        if (capture.mediaType === "video") setElementVolume(el, capture.videoVolume ?? 1);
+        el.play?.().catch(() => {});
+      }
+    };
+    try {
+      if (!isVideo) {
+        const out = id === "original" ? capture.originalBlob : await applyStillFilter(capture.originalBlob, id);
+        if (token !== filterToken || !capture) return;
+        capture.blob = out;
+        capture.presetId = id;
+        setMedia();
+        return;
+      }
+      if (id === "original") {
+        capture.blob = capture.originalBlob; capture.previewBlob = capture.originalPreview; capture.presetId = id;
+        setMedia();
+        return;
+      }
+      // Vídeo e boomerang: o filtro é gravado de novo em tempo real. Trava a tela até terminar.
+      busy = true;
+      stageEl.querySelector("video[data-review]")?.pause();
+      const { applyVideoFilter } = await import("../camera/videoFilter.js");
+      const done = await applyVideoFilter(capture.originalBlob, id, {
+        kind: capture.mediaType === "boomerang" ? "boomerang" : "video",
+        onProgress: ratio => showNote(`Aplicando o filtro… ${Math.round(ratio * 100)}%`),
+      });
+      showNote("");
+      if (token !== filterToken || !capture) { busy = false; return; }
+      capture.blob = done.blob;
+      capture.previewBlob = capture.mediaType === "boomerang" ? null : done.previewBlob;
+      capture.presetId = id;
+      busy = false;
+      setMedia();
     } catch (error) {
       console.warn(error);
-      toast("Não foi possível aplicar este filtro.", "error");
+      busy = false;
+      showNote("");
+      chips.forEach(el => el.setAttribute("aria-pressed", String((el.dataset.rfilter) === (capture?.presetId || "original"))));
+      stageEl.querySelector("video[data-review]")?.play?.().catch(() => {});
+      toast("Não foi possível aplicar este filtro. A publicação segue como estava.", "error", 4500);
     }
   }
+
 
   // A música fica como uma pílula sobre a própria foto (como nos stories), não ao lado das ações de publicar.
   function mountMusicSlot() {
@@ -811,8 +855,6 @@ export async function openCamera({ restore = null, onPublished = () => {}, onSav
       music: draft.music || null,
       draftId: draft.id,
       draftKind: draft.kind,
-      filterable: draft.kind === "foto",
-      originalBlob: draft.kind === "foto" ? draft.blob : null,
     };
     void isPhoto;
     layoutStage();

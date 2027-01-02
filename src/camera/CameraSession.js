@@ -85,10 +85,14 @@ export class CameraSession {
     const settings = {};
     try {
       const modes = (await capture.getPhotoCapabilities())?.fillLightMode || [];
-      if (flash) settings.fillLightMode = modes.includes("auto") ? "auto" : modes.includes("flash") ? "flash" : undefined;
-      else if (modes.includes("off")) settings.fillLightMode = "off";
-      if (settings.fillLightMode === undefined) delete settings.fillLightMode;
-    } catch { /* sem as capacidades: tira com o padrão do aparelho */ }
+      // Flash ligado = flash de verdade, sempre. Se o aparelho não oferece esse modo, devolve null e o app usa a lanterna.
+      if (flash) {
+        if (!modes.includes("flash")) return null;
+        settings.fillLightMode = "flash";
+      } else if (modes.includes("off")) settings.fillLightMode = "off";
+    } catch {
+      if (flash) return null;
+    }
     return capture.takePhoto(settings);
   }
 
