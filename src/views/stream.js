@@ -2,6 +2,7 @@ import { config } from "../config.js";
 import { avatarFromRow, avatarHtml } from "../ui/avatar.js";
 import { followMusic, musicEnabled, onMusicChange, onMusicEnabled, playingMusicId, setMusicEnabled, stopMusic, toggleMusic } from "../lib/music.js";
 import { openViewer } from "../ui/viewer.js";
+import { setElementVolume } from "../lib/volume.js";
 import { musicLayerHtml } from "../ui/musicChip.js";
 import { fetchFeed, setLike } from "../lib/supabase.js";
 import { downloadOriginal, publishCapture } from "../lib/drive.js";
@@ -37,8 +38,9 @@ function writeLayout(value) {
  * mode "all": todas as pessoas. mode "mine": só do usuário, com botão de baixar o original.
  */
 export class Stream {
-  constructor({ root, mode, getUserId, onPublished = () => {} }) {
+  constructor({ root, mode, getUserId, onPublished = () => {}, onOpenDraft = null }) {
     this.onPublished = onPublished;
+    this.onOpenDraft = onOpenDraft;
     this.draftUrls = [];
     this.root = root;
     this.mode = mode;
@@ -253,21 +255,8 @@ export class Stream {
       const ext = /mp4/.test(draft.blob.type) ? "mp4" : /webm/.test(draft.blob.type) ? "webm" : "jpg";
       return downloadBlob(draft.blob, `${draft.kind}-${draft.id.slice(0, 6)}.${ext}`);
     }
-    if (!navigator.onLine) return toast("Você está sem internet. Tente de novo quando voltar.", "error");
-    row.querySelectorAll("button").forEach(item => { item.disabled = true; });
-    button.textContent = "0%";
-    try {
-      const photo = await publishCapture({ blob: draft.blob, previewBlob: draft.previewBlob || undefined, music: draft.music || null, mediaType: draft.kind === "boomerang" ? "boomerang" : draft.kind === "video" ? "video" : "photo", uploadGroupId: uuid(), width: draft.width, height: draft.height, durationMs: draft.durationMs }, progress => {
-        button.textContent = `${Math.round(progress.value * 100)}%`;
-      });
-      await deleteDraft(draft.id);
-      toast("Publicado");
-      this.onPublished(photo);
-    } catch (error) {
-      toast(error.message || "Não foi possível publicar agora.", "error", 5000);
-      row.querySelectorAll("button").forEach(item => { item.disabled = false; });
-      button.textContent = "Publicar";
-    }
+    // Publicar abre a tela de visualização, onde dá para pôr música e (em fotos) filtros antes de publicar.
+    if (this.onOpenDraft) return this.onOpenDraft(draft);
   }
 
   #renderSkeleton() {
@@ -370,6 +359,8 @@ export class Stream {
       if (otherButton) { otherButton.setAttribute("aria-pressed", "false"); otherButton.setAttribute("aria-label", "Ligar o som"); otherButton.innerHTML = icons.soundOff.replace("<svg", '<svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"'); }
     });
     video.muted = !turnOn;
+    const owner = this.photos.find(item => item.id === button.closest("article.print")?.dataset.id);
+    if (turnOn) setElementVolume(video, owner?.video_volume ?? 1);
     if (turnOn) video.play?.().catch(() => { video.muted = true; });
     button.setAttribute("aria-pressed", String(turnOn));
     button.setAttribute("aria-label", turnOn ? "Desligar o som" : "Ligar o som");
@@ -391,7 +382,7 @@ export class Stream {
     if (!force && id === this.focusId) return;
     this.focusId = id;
     const photo = this.photos.find(item => item.id === id);
-    followMusic(photo?.music_id || null).catch(error => toast(error.message || "Não foi possível tocar a música.", "error"));
+    followMusic(photo?.music_id || null, photo?.music_volume ?? 1).catch(error => toast(error.message || "Não foi possível tocar a música.", "error"));
   }
 
   #onClick(event) {
@@ -400,9 +391,9 @@ export class Stream {
     const musicButton = event.target.closest("[data-music]");
     if (musicButton) {
       // música e som do vídeo não tocam juntos
-      this.list.querySelectorAll(".print-media video").forEach(v => { v.muted = true; });
       this.focusId = musicButton.closest("article.print")?.dataset.id || null;
-      return toggleMusic(Number(musicButton.dataset.music)).catch(error => toast(error.message || "Não foi possível tocar a música.", "error"));
+      const tapped = this.photos.find(item => item.id === musicButton.closest("article.print")?.dataset.id);
+      return toggleMusic(Number(musicButton.dataset.music), tapped?.music_volume ?? 1).catch(error => toast(error.message || "Não foi possível tocar a música.", "error"));
     }
     const soundButton = event.target.closest("[data-sound]");
     if (soundButton) return this.#toggleSound(soundButton);

@@ -141,7 +141,7 @@ function startApp(profile) {
     }
     if (tab === "mine") {
       if (!state.mine) {
-        state.mine = new Stream({ root: views.mine, mode: "mine", getUserId, onPublished: () => afterPublish() });
+        state.mine = new Stream({ root: views.mine, mode: "mine", getUserId, onPublished: () => afterPublish(), onOpenDraft: draft => launchCamera(null, draft) });
         state.mine.load(true);
       } else {
         state.mine.load(true, true);
@@ -202,7 +202,7 @@ function startApp(profile) {
 
   /* ---------- câmera ---------- */
   let cameraOpen = false;
-  async function launchCamera(restore = null) {
+  async function launchCamera(restore = null, draft = null) {
     if (cameraOpen) return;
     cameraOpen = true;
     if (!restore) beginEarly(); // já pede a câmera ao aparelho enquanto a tela monta
@@ -211,6 +211,7 @@ function startApp(profile) {
       const { openCamera } = await import("./views/camera.js");
       await openCamera({
         restore,
+        draft,
         onPublished: afterPublish,
         onSaved: afterSaved,
       });

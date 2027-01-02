@@ -468,7 +468,7 @@ input[type="range"] { width: 100%; accent-color: var(--color-balada); min-height
 .music-layer .music-chip, .music-chip.is-floating { position: absolute; width: auto; max-width: 92%; margin: 0; pointer-events: auto; background: rgba(35,2,9,.62); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); box-shadow: 0 6px 18px rgba(0,0,0,.35); }
 .music-layer .music-chip.is-sound, .music-chip.is-floating.is-sound { width: 2.4rem; }
 .music-chip.is-dragging { cursor: grabbing; outline: 2px solid var(--color-balada); }
-.music-use { padding: .45rem .9rem; min-height: 0; }
+.music-use { padding: .45rem 0; min-height: 0; width: 4.6rem; justify-self: end; text-align: center; }
 .music-chip { display: flex; align-items: center; gap: .6rem; width: 100%; min-width: 0; padding: .5rem .7rem; border: 1px solid rgba(244,226,207,.22); border-radius: 14px; background: rgba(244,226,207,.07); color: var(--color-flash); text-align: left; overflow: hidden; }
 .music-chip .music-art { position: static; flex: none; width: 2.5rem; height: 2.5rem; min-width: 2.5rem; max-width: 2.5rem; aspect-ratio: 1; border-radius: 8px; object-fit: cover; display: block; }
 .music-chip .music-art-empty { display: grid; place-items: center; background: var(--color-pista); }
@@ -530,10 +530,10 @@ input[type="range"] { width: 100%; accent-color: var(--color-balada); min-height
 .collage-stage { position: relative; }
 .collage-stage > canvas, .collage-stage > .music-layer-edit { grid-area: 1 / 1; }
 .collage-stage > .music-layer-edit { place-self: center; }
-.music-row { display: flex; align-items: center; gap: .4rem; flex-wrap: wrap; }
-.music-row .music-add { background: rgba(244,226,207,.08); }
-.music-row .music-styles { flex-wrap: wrap; }
-.music-row[hidden] { display: none; }
+.collage-music-row { display: flex; align-items: center; gap: .4rem; flex-wrap: wrap; }
+.collage-music-row .music-add { background: rgba(244,226,207,.08); }
+.collage-music-row .music-styles { flex-wrap: wrap; }
+.collage-music-row[hidden] { display: none; }
 
 /* a mídia não responde a toque longo: sem "copiar imagem", "salvar", "compartilhar" ou "abrir no navegador" */
 img, video, canvas, .print-media, .viewer, .collage-stage, .stage { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
@@ -551,3 +551,11 @@ img, video { -webkit-user-drag: none; }
 .viewer-stage img, .viewer-stage video { max-width: 100%; max-height: 100%; object-fit: contain; touch-action: pinch-zoom; }
 .viewer-stage img { pointer-events: none; }
 .viewer-close { position: absolute; right: .8rem; top: calc(.8rem + env(safe-area-inset-top)); z-index: 2; width: 2.6rem; height: 2.6rem; border: 0; border-radius: 50%; background: rgba(244,226,207,.16); color: var(--color-balada); font-size: 1.1rem; }
+
+/* Tela de visualização: volumes e filtros do rascunho */
+.review-vol { display: grid; gap: .5rem; padding: .6rem .8rem; margin-bottom: .6rem; border-radius: 14px; background: rgba(244,226,207,.08); }
+.review-vol[hidden] { display: none; }
+.review-vol label { display: grid; grid-template-columns: 6.5rem 1fr; align-items: center; gap: .6rem; font-size: .85rem; color: var(--color-balada); }
+.review-vol input[type="range"] { width: 100%; accent-color: var(--color-balada); }
+.review-vol small { color: var(--color-neblina); font-size: .74rem; line-height: 1.3; }
+.review-filters { margin-bottom: .6rem; }

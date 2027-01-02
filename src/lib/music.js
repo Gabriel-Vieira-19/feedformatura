@@ -1,4 +1,5 @@
 import { getAccessToken } from "./supabase.js";
+import { canSetVolume } from "./volume.js";
 
 /* Músicas do Deezer: busca (via servidor) e um único player de trechos de 30 s, para tocar uma de cada vez. */
 
@@ -31,6 +32,12 @@ export async function artistTracks(artistId) {
 const audio = typeof Audio !== "undefined" ? new Audio() : null;
 if (audio) { audio.loop = true; audio.preload = "none"; audio.playsInline = true; }
 let currentId = null;
+let musicVolume = 1;
+/** Volume da música (0 a 1). No iPhone o navegador ignora; vale o volume do aparelho. */
+export function setMusicVolume(value) {
+  musicVolume = Math.min(1, Math.max(0, Number(value) || 0));
+  if (audio && canSetVolume) audio.volume = musicVolume;
+}
 const listeners = new Set();
 const notify = () => listeners.forEach(fn => fn(currentId));
 
@@ -66,6 +73,7 @@ async function start(id) {
     const { preview } = await api(`/api/media?music=1&id=${encodeURIComponent(id)}`);
     if (currentId !== id) return;
     audio.src = preview;
+    if (canSetVolume) audio.volume = musicVolume;
     if (document.hidden) { resumeId = id; return; } // o app saiu da tela enquanto carregava: toca quando voltar
     await audio.play();
   } catch (error) {
@@ -75,23 +83,26 @@ async function start(id) {
 }
 
 /** Toque na música de uma publicação: liga (e toca) ou desliga tudo. O link do trecho é pedido na hora porque expira. */
-export async function toggleMusic(id) {
+export async function toggleMusic(id, volume = 1) {
   if (!audio) return;
+  setMusicVolume(volume);
   if (currentId === id) { setMusicEnabled(false); return stopMusic(); }
   setMusicEnabled(true);
   return start(id);
 }
 
 /** Ouvir um trecho sem ligar a música do feed (usado na escolha da música). */
-export async function previewMusic(id) {
+export async function previewMusic(id, volume = 1) {
   if (!audio) return;
+  setMusicVolume(volume);
   if (currentId === id) return stopMusic();
   return start(id);
 }
 
 /** O feed chama isto quando a publicação em foco muda: toca a música dela, ou para se ela não tiver. */
-export async function followMusic(id) {
+export async function followMusic(id, volume = 1) {
   if (!audio || !enabled) return;
+  setMusicVolume(volume);
   if (!id) return stopMusic();
   if (currentId !== id) return start(id);
   if (audio.paused && !document.hidden) audio.play().catch(() => {});

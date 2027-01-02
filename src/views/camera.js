@@ -1,11 +1,13 @@
 import { filtrosConfig, getEnabledEffects } from "../camera/filtrosConfig.js";
 import { openMusicPicker } from "../ui/musicPicker.js";
-import { stopMusic } from "../lib/music.js";
+import { previewMusic, setMusicVolume, stopMusic } from "../lib/music.js";
+import { canSetVolume, setElementVolume } from "../lib/volume.js";
+import { applyStillFilter } from "../camera/stillFilter.js";
 import { MUSIC_STYLES, musicChipInner, normalizeMusicStyle } from "../ui/musicChip.js";
 import { enableMusicDrag } from "../ui/musicDrag.js";
 import { config } from "../config.js";
 import { publishCapture } from "../lib/drive.js";
-import { saveDraft } from "../lib/drafts.js";
+import { deleteDraft, saveDraft } from "../lib/drafts.js";
 import { clearPendingCapture, savePendingCapture } from "../lib/pending-upload.js";
 import { escapeHtml, uuid } from "../lib/utils.js";
 import { icons } from "../ui/icons.js";
@@ -31,7 +33,7 @@ function chip({ id, label, group, thumb, swatch, pressed }) {
   Modo "pick" (usado pelas colagens): só foto, sem boomerang, sem publicar e sem galeria.
   Ao confirmar, chama onPick({ blob, width, height }) e fecha. Só entra imagem tirada aqui dentro.
 */
-export async function openCamera({ restore = null, onPublished = () => {}, onSaved = () => {}, pick = null } = {}) {
+export async function openCamera({ restore = null, onPublished = () => {}, onSaved = () => {}, pick = null, draft = null } = {}) {
   stopMusic();
   const effects = getEnabledEffects();
 
@@ -81,6 +83,7 @@ export async function openCamera({ restore = null, onPublished = () => {}, onSav
   let recTimer = 0;
   let panel = null; // "filters" | "effects" | null (câmera limpa, como no Instagram)
   let busy = false;
+  let chosenMusic = null; // música escolhida antes de gravar/tirar
   let capture = null; // { blob, mediaType, uploadGroupId, durationMs, width, height }
   let reviewUrl = null;
   let videoSize = { width: 9, height: 16 };
@@ -179,6 +182,7 @@ export async function openCamera({ restore = null, onPublished = () => {}, onSav
   function close() {
     if (closed) return;
     closed = true;
+    stopMusic();
     window.removeEventListener("resize", onResize);
     window.visualViewport?.removeEventListener("resize", onResize);
     resizeObserver?.disconnect();
@@ -206,6 +210,7 @@ export async function openCamera({ restore = null, onPublished = () => {}, onSav
     rail.hidden = false;
     rail.innerHTML = `
       <button class="rail-btn" type="button" data-panel="filters" aria-pressed="${panel === "filters"}"><span class="glass">${icons.palette}</span><small>Filtros</small></button>
+      ${pick ? "" : `<button class="rail-btn" type="button" data-act="music" aria-pressed="${Boolean(chosenMusic)}"><span class="glass">♪</span><small>${chosenMusic ? "Música ✓" : "Música"}</small></button>`}
       ${effects.length ? `<button class="rail-btn" type="button" data-panel="effects" aria-pressed="${panel === "effects"}"><span class="glass">${icons.sparkle}</span><small>Efeitos</small></button>` : ""}`;
     bottom.innerHTML = `
       <div data-panel-body></div>
@@ -268,6 +273,15 @@ export async function openCamera({ restore = null, onPublished = () => {}, onSav
       panel = panel === target.dataset.panel ? null : target.dataset.panel;
       rail.querySelectorAll("[data-panel]").forEach(el => el.setAttribute("aria-pressed", String(el.dataset.panel === panel)));
       renderPanelBody();
+    } else if (target.dataset.act === "music") {
+      if (chosenMusic) {
+        chosenMusic = null;
+        stopMusic();
+        toast("Música tirada.");
+        renderControls();
+      } else {
+        openMusicPicker(root, { onPick: track => { chosenMusic = { x: 0.05, y: 0.95, style: "cover", ...track }; toast("Música escolhida. Ela entra na publicação."); renderControls(); } });
+      }
     } else if (target.dataset.mode) {
       mode = target.dataset.mode;
       bottom.querySelectorAll("[data-mode]").forEach(el => el.setAttribute("aria-pressed", String(el.dataset.mode === mode)));
@@ -458,6 +472,10 @@ export async function openCamera({ restore = null, onPublished = () => {}, onSav
       videoSize = { width: capture.width, height: capture.height };
       layoutStage();
     }
+    if (!pick && !capture.music && chosenMusic) capture.music = chosenMusic;
+    chosenMusic = null;
+    capture.musicVolume = capture.musicVolume ?? 1;
+    capture.videoVolume = capture.videoVolume ?? 1;
     stageEl.querySelectorAll("[data-review], [data-music-slot], [data-music-layer]").forEach(el => el.remove());
     canvas.style.visibility = "hidden";
     const media = capture.mediaType === "boomerang"
@@ -471,6 +489,7 @@ export async function openCamera({ restore = null, onPublished = () => {}, onSav
     if (reviewVideo) {
       const isClip = capture.mediaType === "video";
       reviewVideo.muted = !isClip;
+      if (isClip) setElementVolume(reviewVideo, capture.videoVolume);
       reviewVideo.play?.().catch(() => { if (isClip) { reviewVideo.muted = true; reviewVideo.play?.().catch(() => {}); } });
     }
     setTopButtons(false);
@@ -482,15 +501,62 @@ export async function openCamera({ restore = null, onPublished = () => {}, onSav
         <div class="progress"><div data-bar></div></div>
         <p data-hint>Não feche esta tela. Se a internet cair, a próxima tentativa continua de onde parou.</p>
       </div>
+      <div class="review-vol" data-vol></div>
+      ${capture.filterable ? `<div class="rail review-filters" data-rfilters>${presets().map(p => chip({ id: p.id, label: p.label, group: "rfilter", swatch: p.swatch, pressed: (capture.presetId || "original") === p.id })).join("")}</div>` : ""}
       <div class="review-actions">
         <button class="btn btn-primary btn-block" type="button" data-act="publish">${pick ? "Usar esta foto" : "Publicar no feed"}</button>
-        ${pick ? "" : `<button class="btn btn-ghost btn-block" type="button" data-act="draft">Salvar em Meus cliques (sem publicar)</button>`}
+        ${pick ? "" : `<button class="btn btn-ghost btn-block" type="button" data-act="draft">${capture.draftId ? "Salvar alterações no rascunho" : "Salvar em Meus cliques (sem publicar)"}</button>`}
         <button class="btn btn-ghost btn-block" type="button" data-act="retake">${capture.mediaType === "photo" ? "Tirar outra" : "Gravar outro"}</button>
       </div>`;
-    if (!pick && capture.mediaType !== "video") mountMusicSlot();
+    if (!pick) mountMusicSlot();
+    renderVolumes();
+    bottom.querySelector("[data-rfilters]")?.addEventListener("click", onReviewFilter);
     bottom.querySelector('[data-act="draft"]')?.addEventListener("click", saveForLater);
     bottom.querySelector('[data-act="publish"]').addEventListener("click", publish);
     bottom.querySelector('[data-act="retake"]').addEventListener("click", retake);
+  }
+
+  // Sliders de volume: vídeo (só em vídeo) e música (só com música escolhida).
+  function renderVolumes() {
+    const box = bottom.querySelector("[data-vol]");
+    if (!box || !capture) return;
+    const hasVideo = capture.mediaType === "video";
+    const hasMusic = Boolean(capture.music);
+    box.hidden = !hasVideo && !hasMusic;
+    box.innerHTML = `
+      ${hasVideo ? `<label>Som do vídeo<input type="range" min="0" max="1" step="0.05" value="${capture.videoVolume}" data-vol-video /></label>` : ""}
+      ${hasMusic ? `<label>Música<input type="range" min="0" max="1" step="0.05" value="${capture.musicVolume}" data-vol-music ${canSetVolume ? "" : "disabled"} /></label>${canSetVolume ? "" : `<small>No iPhone o volume da música segue os botões do aparelho. Use o som do vídeo para equilibrar.</small>`}` : ""}`;
+    box.querySelector("[data-vol-video]")?.addEventListener("input", e => {
+      capture.videoVolume = Number(e.target.value);
+      const v = stageEl.querySelector("video[data-review]");
+      if (v) setElementVolume(v, capture.videoVolume);
+    });
+    box.querySelector("[data-vol-music]")?.addEventListener("input", e => {
+      capture.musicVolume = Number(e.target.value);
+      setMusicVolume(capture.musicVolume);
+    });
+  }
+
+  let filterToken = 0;
+  async function onReviewFilter(event) {
+    const b = event.target.closest("[data-rfilter]");
+    if (!b || !capture?.originalBlob) return;
+    const token = ++filterToken;
+    b.parentElement.querySelectorAll("[data-rfilter]").forEach(el => el.setAttribute("aria-pressed", String(el === b)));
+    try {
+      const id = b.dataset.rfilter;
+      const out = id === "original" ? capture.originalBlob : await applyStillFilter(capture.originalBlob, id);
+      if (token !== filterToken || !capture) return;
+      capture.blob = out;
+      capture.presetId = id;
+      if (reviewUrl) URL.revokeObjectURL(reviewUrl);
+      reviewUrl = URL.createObjectURL(out);
+      const img = stageEl.querySelector("img[data-review]");
+      if (img) img.src = reviewUrl;
+    } catch (error) {
+      console.warn(error);
+      toast("Não foi possível aplicar este filtro.", "error");
+    }
   }
 
   // A música fica como uma pílula sobre a própria foto (como nos stories), não ao lado das ações de publicar.
@@ -510,8 +576,8 @@ export async function openCamera({ restore = null, onPublished = () => {}, onSav
       ? `<div class="music-styles" role="radiogroup" aria-label="Como a música aparece na publicação">${MUSIC_STYLES.map(o => `<button type="button" role="radio" data-music-style="${o.id}" aria-checked="${o.id === style}">${o.label}</button>`).join("")}<button type="button" data-music-remove aria-label="Tirar a música">Tirar ✕</button></div>`
       : `<button class="music-add" type="button" data-music-add>♪ Música</button>`;
     slot.querySelectorAll("[data-music-style]").forEach(b => b.addEventListener("click", () => { capture.music = { ...capture.music, style: b.dataset.musicStyle }; renderMusicSlot(); }));
-    slot.querySelector("[data-music-add]")?.addEventListener("click", () => openMusicPicker(root, { onPick: track => { capture.music = { x: 0.05, y: 0.95, style: "cover", ...track }; renderMusicSlot(); } }));
-    slot.querySelector("[data-music-remove]")?.addEventListener("click", () => { capture.music = null; renderMusicSlot(); });
+    slot.querySelector("[data-music-add]")?.addEventListener("click", () => openMusicPicker(root, { onPick: track => { capture.music = { x: 0.05, y: 0.95, style: "cover", ...track }; renderMusicSlot(); renderVolumes(); previewMusic(track.id, capture.musicVolume ?? 1); } }));
+    slot.querySelector("[data-music-remove]")?.addEventListener("click", () => { capture.music = null; stopMusic(); renderMusicSlot(); renderVolumes(); });
     if (music && style !== "none") {
       // o chip fica sobre a foto e pode ser arrastado para onde a pessoa quiser
       stageEl.insertAdjacentHTML("beforeend", `<div class="music-layer-edit" data-music-layer><div class="music-chip is-floating is-${style}">${musicChipInner(music, style)}</div></div>`);
@@ -525,6 +591,7 @@ export async function openCamera({ restore = null, onPublished = () => {}, onSav
 
   async function retake() {
     if (busy) return;
+    stopMusic();
     capture = null;
     if (!pick) await clearPendingCapture();
     if (reviewUrl) URL.revokeObjectURL(reviewUrl);
@@ -544,12 +611,13 @@ export async function openCamera({ restore = null, onPublished = () => {}, onSav
 
   async function saveForLater() {
     if (busy || !capture) return;
-    const draft = await saveDraft(capture.blob, { kind: capture.mediaType === "boomerang" ? "boomerang" : capture.mediaType === "video" ? "video" : "foto", previewBlob: capture.previewBlob || null, music: capture.music || null, width: capture.width, height: capture.height, durationMs: capture.durationMs });
-    if (!draft) return toast("Não foi possível guardar neste aparelho. Publique agora ou tire outra.", "error", 5000);
+    const saved = await saveDraft(capture.blob, { kind: capture.draftKind || (capture.mediaType === "boomerang" ? "boomerang" : capture.mediaType === "video" ? "video" : "foto"), previewBlob: capture.previewBlob || null, music: capture.music || null, width: capture.width, height: capture.height, durationMs: capture.durationMs });
+    if (!saved) return toast("Não foi possível guardar neste aparelho. Publique agora ou tire outra.", "error", 5000);
     await clearPendingCapture();
-    toast(capture.mediaType === "boomerang" ? "Boomerang guardado em Meus cliques. Publique quando quiser." : capture.mediaType === "video" ? "Vídeo guardado em Meus cliques. Publique quando quiser." : "Guardada em Meus cliques. Publique quando quiser.");
+    if (capture.draftId) await deleteDraft(capture.draftId).catch(() => {});
+    toast(capture.draftId ? "Rascunho atualizado." : capture.mediaType === "boomerang" ? "Boomerang guardado em Meus cliques. Publique quando quiser." : capture.mediaType === "video" ? "Vídeo guardado em Meus cliques. Publique quando quiser." : "Guardada em Meus cliques. Publique quando quiser.");
     close();
-    onSaved(draft);
+    onSaved(saved);
   }
 
   async function publish() {
@@ -584,6 +652,7 @@ export async function openCamera({ restore = null, onPublished = () => {}, onSav
         bar.style.width = `${Math.max(2, Math.round(progress.value * 100))}%`;
       });
       await clearPendingCapture();
+      if (capture.draftId) await deleteDraft(capture.draftId).catch(() => {});
       toast(capture.mediaType === "boomerang" ? "Boomerang publicado" : capture.mediaType === "video" ? "Vídeo publicado" : "Foto publicada");
       busy = false;
       close();
@@ -700,7 +769,26 @@ export async function openCamera({ restore = null, onPublished = () => {}, onSav
   }
 
   /* ---------- início ---------- */
-  if (restore?.file) {
+  if (draft) {
+    const isPhoto = draft.kind === "foto" || draft.kind === "colagem";
+    capture = {
+      blob: draft.blob,
+      previewBlob: draft.previewBlob || null,
+      mediaType: draft.kind === "boomerang" ? "boomerang" : draft.kind === "video" ? "video" : "photo",
+      uploadGroupId: uuid(),
+      durationMs: draft.durationMs || null,
+      width: draft.width || null,
+      height: draft.height || null,
+      music: draft.music || null,
+      draftId: draft.id,
+      draftKind: draft.kind,
+      filterable: draft.kind === "foto",
+      originalBlob: draft.kind === "foto" ? draft.blob : null,
+    };
+    void isPhoto;
+    layoutStage();
+    showReview();
+  } else if (restore?.file) {
     const { file, meta } = restore;
     capture = {
       blob: file,

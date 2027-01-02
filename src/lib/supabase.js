@@ -93,7 +93,7 @@ export async function fetchFeed({ offset = 0, limit = config.feedPageSize, userI
   const supabase = getSupabase();
   let query = supabase
     .from("photos")
-    .select("id,user_id,display_name,original_name,mime_type,size_bytes,width,height,likes_count,created_at,media_type,duration_ms,avatar_icon,avatar_color,avatar_layout,avatar_chars,avatar_font,avatar_fg,music_id,music_title,music_artist,music_cover,music_style,music_x,music_y")
+    .select("id,user_id,display_name,original_name,mime_type,size_bytes,width,height,likes_count,created_at,media_type,duration_ms,avatar_icon,avatar_color,avatar_layout,avatar_chars,avatar_font,avatar_fg,music_id,music_title,music_artist,music_cover,music_style,music_x,music_y,music_volume,video_volume")
     .eq("published", true);
 
   if (userId) query = query.eq("user_id", userId);

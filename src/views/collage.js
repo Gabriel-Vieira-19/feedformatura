@@ -62,7 +62,7 @@ export function openCollageEditor(layout, { getUserId = () => null, onPublished 
     </div>
     <div class="collage-stage" data-stage><canvas data-board></canvas><div class="music-layer-edit" data-music-layer hidden></div></div>
     <div class="collage-bottom">
-      <div class="music-row" data-music-row></div>
+      <div class="collage-music-row" data-music-row></div>
       <div class="rail" role="group" aria-label="Cor da colagem">${themes.map(t => `<button class="chip" type="button" data-theme="${t.id}" aria-pressed="${t.id === themeId}"><span class="chip-thumb" style="background:${t.bg}"></span><span>${t.label}</span></button>`).join("")}</div>
       <div class="adjust-bar" data-adjust hidden>
         <p>Arraste a foto para posicionar o rosto. Use dois dedos ou a barra para aproximar. Toque em outra foto para ajustá-la.</p>
