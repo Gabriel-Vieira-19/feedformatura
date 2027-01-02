@@ -341,13 +341,15 @@ export class CameraStudio {
    * Espera a câmera "assentar" depois de acender a luz: a exposição do aparelho leva um instante para se ajustar
    * e, sem esperar, a foto sai antes de a luz fazer efeito. Fica pronta quando o brilho para de mudar.
    */
-  async waitLightSettled(minMs = 600, maxMs = 1900) {
+  async waitLightSettled(minMs = 600, maxMs = 1900, waitForChange = false) {
     const canvas = document.createElement("canvas");
     canvas.width = 16; canvas.height = 16;
     const ctx = canvas.getContext("2d", { willReadFrequently: true });
     const started = performance.now();
     let last = null;
     let stable = 0;
+    let baseline = null;
+    let changed = !waitForChange;
     while (performance.now() - started < maxMs) {
       await new Promise(resolve => setTimeout(resolve, 90));
       let mean = 0;
@@ -358,9 +360,12 @@ export class CameraStudio {
         for (let i = 0; i < data.length; i += 4) sum += (data[i] * 0.2126 + data[i + 1] * 0.7152 + data[i + 2] * 0.0722) / 255;
         mean = sum / (data.length / 4);
       } catch { return; }
+      if (baseline == null) baseline = mean;
+      // A câmera demora a reagir à luz nova: só vale "estabilizou" depois que o brilho realmente mudou (ou passou um tempo).
+      if (!changed && (Math.abs(mean - baseline) > 0.03 || performance.now() - started > 1100)) changed = true;
       stable = last != null && Math.abs(mean - last) < 0.012 ? stable + 1 : 0;
       last = mean;
-      if (stable >= 3 && performance.now() - started >= minMs) return;
+      if (changed && stable >= 3 && performance.now() - started >= minMs) return;
     }
   }
 

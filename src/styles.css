@@ -576,3 +576,6 @@ img, video { -webkit-user-drag: none; }
 .flash-hint { position: absolute; left: 0; right: 0; top: calc(3.7rem + env(safe-area-inset-top)); z-index: 5; text-align: center; font-size: .68rem; color: rgba(244,226,207,.55); pointer-events: none; padding: 0 1rem; }
 .flash-hint[hidden] { display: none; }
 .review-filters { margin: 0 0 .6rem; }
+.studio-music .music-slot { position: static; left: auto; right: auto; top: auto; justify-content: center; }
+.studio-music:has(.music-slot) { max-width: calc(100% - 6rem); }
+.review-filters { justify-content: flex-start; }

@@ -124,7 +124,7 @@ export async function openCamera({ restore = null, onPublished = () => {}, onSav
     if (!flashOn || !flashAvailable()) return { off: async () => {}, screen: false };
     // O flash só entra quando precisa: em ambiente claro ele estoura a foto, então não acende. No meio-termo a força é menor.
     const dark = studio.darkness;
-    const power = dark < 0.18 ? 0 : Math.min(1, 0.3 + ((dark - 0.18) / 0.42) * 0.7);
+    const power = dark < 0.18 ? 0 : Math.min(1, 0.55 + ((dark - 0.18) / 0.42) * 0.45);
     if (power === 0) {
       showNote("Ambiente claro: flash não foi necessário");
       setTimeout(() => !busy && !recording && showNote(""), 1400);
@@ -138,7 +138,7 @@ export async function openCamera({ restore = null, onPublished = () => {}, onSav
       else root.classList.add("is-ringlight");
       studio.setLightBoost(true); // só a luz da tela: sem clarear a imagem por software
       // Espera a luz da tela chegar ao rosto e a câmera ajustar a exposição.
-      await studio.waitLightSettled(kind === "photo" ? 700 : 450, kind === "photo" ? 1500 : 900);
+      await studio.waitLightSettled(kind === "photo" ? 1300 : 700, kind === "photo" ? 2800 : 1400, true);
       return {
         screen: kind === "photo",
         off: async () => { studio?.setLightBoost(false); screenFlash.classList.remove("is-on"); screenFlash.innerHTML = ""; root.classList.remove("is-ringlight"); },
@@ -148,7 +148,7 @@ export async function openCamera({ restore = null, onPublished = () => {}, onSav
     const ok = await studio.setTorch(true);
     if (!ok) return { screen: false, off: async () => {} };
     studio.setLightBoost(true); // sem ganho digital por cima da lanterna
-    await studio.waitLightSettled(kind === "photo" ? 800 : 500, kind === "photo" ? 1900 : 1000);
+    await studio.waitLightSettled(kind === "photo" ? 900 : 500, kind === "photo" ? 2200 : 1000, true);
     return { screen: false, off: async () => { studio?.setLightBoost(false); await studio.setTorch(false); } };
   }
 
@@ -356,6 +356,7 @@ export async function openCamera({ restore = null, onPublished = () => {}, onSav
     const shutter = bottom.querySelector('[data-act="shoot"]');
     shutter.disabled = true;
     let light = { off: async () => {}, screen: false };
+    stopMusic(); // a prévia da música não pode sair no microfone nem atrapalhar o registro
     try {
       if (mode === "photo") {
         // Câmera de trás sem filtro: a foto sai pela câmera do próprio aparelho (mesma qualidade, flash de verdade).
@@ -427,6 +428,7 @@ export async function openCamera({ restore = null, onPublished = () => {}, onSav
     busy = true;
     const shutter = bottom.querySelector('[data-act="shoot"]');
     shutter.disabled = true;
+    stopMusic();
     try {
       const light = await lightUp("video"); // lanterna da câmera de trás, se ligada
       studio.freezeLight(false);
@@ -521,7 +523,8 @@ export async function openCamera({ restore = null, onPublished = () => {}, onSav
     const reviewVideo = stageEl.querySelector("video[data-review]");
     if (reviewVideo) {
       const isClip = capture.mediaType === "video";
-      reviewVideo.muted = !isClip;
+      reviewVideo.muted = !isClip; // boomerang nunca tem som
+      if (!isClip) reviewVideo.defaultMuted = true;
       if (isClip) setElementVolume(reviewVideo, capture.videoVolume);
       reviewVideo.play?.().catch(() => { if (isClip) { reviewVideo.muted = true; reviewVideo.play?.().catch(() => {}); } });
     }
@@ -536,8 +539,9 @@ export async function openCamera({ restore = null, onPublished = () => {}, onSav
         <p data-hint>Não feche esta tela. Se a internet cair, a próxima tentativa continua de onde parou.</p>
       </div>
       <div class="review-vol" data-vol></div>
-      ${`<div class="rail review-filters" data-rfilters>${presets().map(p => chip({ id: p.id, label: p.label, group: "rfilter", swatch: p.swatch, pressed: (capture.presetId || "original") === p.id })).join("")}</div>`}
+      ${`<div class="rail review-filters" data-rfilters hidden>${presets().map(p => chip({ id: p.id, label: p.label, group: "rfilter", swatch: p.swatch, pressed: (capture.presetId || "original") === p.id })).join("")}</div>`}
       <div class="review-actions">
+        <button class="btn btn-ghost btn-block" type="button" data-act="filters" aria-pressed="false">Filtros</button>
         <button class="btn btn-primary btn-block" type="button" data-act="publish">${pick ? "Usar esta foto" : "Publicar no feed"}</button>
         ${pick ? "" : `<button class="btn btn-ghost btn-block" type="button" data-act="draft">${capture.draftId ? "Salvar alterações no rascunho" : "Salvar em Meus cliques (sem publicar)"}</button>`}
         <button class="btn btn-ghost btn-block" type="button" data-act="retake">${capture.mediaType === "photo" ? "Tirar outra" : "Gravar outro"}</button>
@@ -545,6 +549,11 @@ export async function openCamera({ restore = null, onPublished = () => {}, onSav
     if (!pick) mountMusicSlot();
     renderVolumes();
     bottom.querySelector("[data-rfilters]")?.addEventListener("click", onReviewFilter);
+    bottom.querySelector('[data-act="filters"]')?.addEventListener("click", event => {
+      const row = bottom.querySelector("[data-rfilters]");
+      row.hidden = !row.hidden;
+      event.currentTarget.setAttribute("aria-pressed", String(!row.hidden));
+    });
     bottom.querySelector('[data-act="draft"]')?.addEventListener("click", saveForLater);
     bottom.querySelector('[data-act="publish"]').addEventListener("click", publish);
     bottom.querySelector('[data-act="retake"]').addEventListener("click", retake);
@@ -635,12 +644,14 @@ export async function openCamera({ restore = null, onPublished = () => {}, onSav
   // A música fica como uma pílula sobre a própria foto (como nos stories), não ao lado das ações de publicar.
   function mountMusicSlot() {
     stageEl.querySelector("[data-music-slot]")?.remove();
-    stageEl.insertAdjacentHTML("beforeend", `<div class="music-slot" data-music-slot></div>`);
+    // Mesmo lugar do botão de música da câmera: no alto, ao centro.
+    topMusic.hidden = false;
+    topMusic.innerHTML = `<div class="music-slot" data-music-slot></div>`;
     renderMusicSlot();
   }
 
   function renderMusicSlot() {
-    const slot = stageEl.querySelector("[data-music-slot]");
+    const slot = topMusic.querySelector("[data-music-slot]");
     if (!slot || !capture) return;
     const music = capture.music;
     const style = normalizeMusicStyle(music?.style);
